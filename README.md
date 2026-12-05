@@ -11,7 +11,10 @@ python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # 값 채우기
+uvicorn app.main:app --reload
 ```
+
+브라우저에서 http://127.0.0.1:8000 에 접속합니다.
 
 ## 환경 변수
 
