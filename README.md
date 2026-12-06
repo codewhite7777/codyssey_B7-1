@@ -40,6 +40,30 @@ uvicorn app.main:app --reload
 - 로그인 상태는 `SECRET_KEY`로 서명한 세션 쿠키에 `user_id`로 저장합니다. 쿠키를 조작하면 서명 검증에 실패해 비로그인으로 처리됩니다.
 - 입력 검증: 아이디는 영문·숫자·`_` 3~20자, 비밀번호는 8자 이상입니다.
 
+## API 명세
+
+### `POST /api/chat`
+
+로그인한 사용자의 질문을 Gemini에 보내고, 대화를 DB에 저장한 뒤 응답을 돌려줍니다.
+
+요청:
+
+```json
+{ "message": "FastAPI 배포 방법 알려줘" }
+```
+
+응답 `200`:
+
+```json
+{ "chat_id": 1, "answer": "FastAPI는 uvicorn으로 실행하고 ..." }
+```
+
+응답 `401` (비로그인):
+
+```json
+{ "error": "LOGIN_REQUIRED", "message": "로그인이 필요합니다." }
+```
+
 ## DB 구조
 
 SQLite 파일(`DATABASE_PATH`, 기본 `chatbot.db`)은 서버를 처음 실행할 때 자동으로 만들어집니다.

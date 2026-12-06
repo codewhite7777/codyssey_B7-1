@@ -3,5 +3,20 @@
 
 {% block content %}
 <h1>채팅</h1>
-<p>{{ user.username }}님, 로그인되었습니다. 채팅 기능은 다음 단계에서 추가됩니다.</p>
+
+<div id="messages" class="messages">
+  {% for chat in chats %}
+    <div class="msg user">{{ chat.question }}</div>
+    <div class="msg bot">{{ chat.answer }}</div>
+  {% else %}
+    <p id="empty" class="empty">아직 대화가 없습니다. 첫 질문을 입력해 보세요.</p>
+  {% endfor %}
+</div>
+
+<form id="chat-form" class="chat-form">
+  <textarea id="message" name="message" rows="2" placeholder="질문을 입력하세요" required></textarea>
+  <button type="submit" id="send">보내기</button>
+</form>
+
+<script src="/static/chat.js"></script>
 {% endblock %}

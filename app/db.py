@@ -27,7 +27,9 @@ CREATE TABLE IF NOT EXISTS chats (
 
 def get_connection() -> sqlite3.Connection:
     """DB 연결을 하나 연다."""
-    conn = sqlite3.connect(DATABASE_PATH)
+    # FastAPI는 의존성과 async 라우트를 서로 다른 스레드에서 실행할 수 있다.
+    # 연결은 요청마다 새로 열고 그 요청 안에서만 쓰므로 스레드 검사를 끈다.
+    conn = sqlite3.connect(DATABASE_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row  # row["username"] 처럼 컬럼 이름으로 접근
     conn.execute("PRAGMA foreign_keys = ON")  # SQLite는 외래키 검사가 기본으로 꺼져 있다
     return conn
