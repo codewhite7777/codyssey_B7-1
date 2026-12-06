@@ -2,6 +2,7 @@
 
 실행: uvicorn app.main:app --reload
 """
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -9,9 +10,19 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from app.db import init_db
+
 BASE_DIR = Path(__file__).resolve().parent
 
-app = FastAPI(title="AI 챗봇 서비스")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """서버가 시작될 때 한 번 실행된다: DB 테이블 준비."""
+    init_db()
+    yield
+
+
+app = FastAPI(title="AI 챗봇 서비스", lifespan=lifespan)
 
 # /static/... 경로로 CSS 같은 정적 파일을 제공한다.
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
