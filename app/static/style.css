@@ -24,3 +24,33 @@ main {
   margin: 32px auto;
   padding: 0 16px;
 }
+
+header nav { display: flex; align-items: center; gap: 12px; }
+header nav a { margin-left: 0; }
+header .who { color: #555; }
+form.inline { display: inline; margin: 0; }
+button.link { background: none; border: 0; padding: 0; color: #2563eb; font: inherit; cursor: pointer; }
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 360px;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+.card input { padding: 10px; font-size: 16px; border: 1px solid #bbb; border-radius: 6px; }
+.card button, a.button {
+  margin-top: 8px;
+  padding: 10px 16px;
+  background: #2563eb;
+  color: #fff;
+  border: 0;
+  border-radius: 6px;
+  font-size: 16px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.error { color: #b91c1c; }

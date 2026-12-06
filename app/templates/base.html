@@ -9,7 +9,18 @@
 <body>
   <header>
     <a href="/" class="logo">AI 챗봇</a>
-    <nav>{% block nav %}{% endblock %}</nav>
+    <nav>
+      {% if user %}
+        <span class="who">{{ user.username }}님</span>
+        <a href="/chat">채팅</a>
+        <form action="/logout" method="post" class="inline">
+          <button type="submit" class="link">로그아웃</button>
+        </form>
+      {% else %}
+        <a href="/login">로그인</a>
+        <a href="/signup">회원가입</a>
+      {% endif %}
+    </nav>
   </header>
   <main>
     {% block content %}{% endblock %}
