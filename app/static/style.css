@@ -54,3 +54,22 @@ button.link { background: none; border: 0; padding: 0; color: #2563eb; font: inh
   cursor: pointer;
 }
 .error { color: #b91c1c; }
+
+.messages { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.msg {
+  max-width: 85%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+.msg.user { align-self: flex-end; background: #2563eb; color: #fff; }
+.msg.bot { align-self: flex-start; background: #fff; border: 1px solid #ddd; }
+.msg.pending { color: #777; }
+.msg.error { color: #b91c1c; border-color: #fca5a5; }
+.empty { color: #777; }
+
+.chat-form { display: flex; gap: 8px; position: sticky; bottom: 0; padding: 12px 0; background: #f5f5f5; }
+.chat-form textarea { flex: 1; padding: 10px; font: inherit; font-size: 16px; border: 1px solid #bbb; border-radius: 6px; resize: vertical; }
+.chat-form button { padding: 0 20px; background: #2563eb; color: #fff; border: 0; border-radius: 6px; font-size: 16px; cursor: pointer; }
+.chat-form button:disabled { background: #93a8d8; cursor: wait; }
