@@ -26,6 +26,20 @@ uvicorn app.main:app --reload
 | `AI_TIMEOUT_SECONDS` | AI 호출 타임아웃(초) | `15` |
 | `DATABASE_PATH` | SQLite 파일 경로 | `chatbot.db` |
 
+## 인증과 접근 제어
+
+| 경로 | 비로그인 | 로그인 |
+|---|---|---|
+| `GET /` | 접근 가능 | 접근 가능 |
+| `GET /signup`, `GET /login` | 접근 가능 | `/chat`으로 이동 |
+| `POST /signup`, `POST /login` | 가입·로그인 처리 | - |
+| `POST /logout` | - | 세션 삭제 후 `/`로 이동 |
+| `GET /chat` | `/login`으로 이동 | 접근 가능 |
+
+- 비밀번호는 PBKDF2-SHA256(사용자별 salt) 해시로만 저장합니다.
+- 로그인 상태는 `SECRET_KEY`로 서명한 세션 쿠키에 `user_id`로 저장합니다. 쿠키를 조작하면 서명 검증에 실패해 비로그인으로 처리됩니다.
+- 입력 검증: 아이디는 영문·숫자·`_` 3~20자, 비밀번호는 8자 이상입니다.
+
 ## DB 구조
 
 SQLite 파일(`DATABASE_PATH`, 기본 `chatbot.db`)은 서버를 처음 실행할 때 자동으로 만들어집니다.
