@@ -15,9 +15,22 @@ from app.templating import templates
 
 router = APIRouter()
 
+# 문맥 유지 전략: 같은 사용자의 최근 N개 대화를 함께 보낸다.
+RECENT_CHAT_LIMIT = 5
+
 
 class ChatRequest(BaseModel):
     message: str
+
+
+def get_recent_history(conn: sqlite3.Connection, user_id: int) -> list[tuple[str, str]]:
+    """해당 사용자의 최근 대화를 오래된 순서로 돌려준다."""
+    rows = conn.execute(
+        "SELECT question, answer FROM chats WHERE user_id = ? ORDER BY id DESC LIMIT ?",
+        (user_id, RECENT_CHAT_LIMIT),
+    ).fetchall()
+    # 최신순으로 N개를 가져왔으므로, 대화 순서대로 뒤집는다.
+    return [(row["question"], row["answer"]) for row in reversed(rows)]
 
 
 @router.get("/chat", response_class=HTMLResponse)
@@ -46,7 +59,8 @@ async def chat_api(
     if user is None:
         return JSONResponse({"error": "LOGIN_REQUIRED", "message": "로그인이 필요합니다."}, status_code=401)
 
-    answer = await ask_gemini(body.message)
+    history = get_recent_history(conn, user["id"])
+    answer = await ask_gemini(body.message, history)
 
     cur = conn.execute(
         "INSERT INTO chats (user_id, question, answer) VALUES (?, ?, ?)",
