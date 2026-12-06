@@ -6,11 +6,11 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import auth
+from app import auth, chat
 from app.auth import get_current_user
 from app.config import SECRET_KEY
 from app.db import init_db
@@ -39,6 +39,8 @@ app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY)
 
 # 회원가입 / 로그인 / 로그아웃 라우트
 app.include_router(auth.router)
+# 채팅 화면 / 채팅 API 라우트
+app.include_router(chat.router)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -46,10 +48,3 @@ def index(request: Request, user=Depends(get_current_user)):
     """메인 페이지. 누구나 볼 수 있다."""
     return templates.TemplateResponse(request, "index.html", {"user": user})
 
-
-@app.get("/chat", response_class=HTMLResponse)
-def chat_page(request: Request, user=Depends(get_current_user)):
-    """채팅 페이지. 로그인한 사용자만 볼 수 있다."""
-    if user is None:
-        return RedirectResponse("/login", status_code=303)
-    return templates.TemplateResponse(request, "chat.html", {"user": user})
