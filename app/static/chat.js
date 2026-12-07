@@ -30,7 +30,7 @@ form.addEventListener("submit", async (event) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message }),
     });
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
     if (response.ok) {
       pending.textContent = data.answer;
     } else {
