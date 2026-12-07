@@ -120,6 +120,76 @@ DB 저장에 실패하면 이미 받은 답변은 그대로 보여 주고(`chat_
 { "error": "LOGIN_REQUIRED", "message": "로그인이 필요합니다." }
 ```
 
+### `GET /api/me/chats`
+
+로그인한 사용자 **본인**의 대화 로그를 최신순으로 돌려줍니다.
+
+| 쿼리 파라미터 | 설명 | 기본값 |
+|---|---|---|
+| `limit` | 가져올 개수 (1~100) | 20 |
+
+요청 예시 (로그인 쿠키 필요):
+
+```bash
+curl -b cookie.txt "http://<서버주소>/api/me/chats?limit=2"
+```
+
+응답 `200`:
+
+```json
+{
+  "user_id": 1,
+  "username": "alice",
+  "count": 2,
+  "chats": [
+    {
+      "chat_id": 3,
+      "question": "내가 방금 뭘 물어봤지?",
+      "answer": "직전에 '로그 보는 법'을 물어보셨습니다. ...",
+      "created_at": "2026-12-07 10:26:34"
+    },
+    {
+      "chat_id": 2,
+      "question": "로그 보는 법",
+      "answer": "...",
+      "created_at": "2026-12-07 10:26:34"
+    }
+  ]
+}
+```
+
+응답 `401`: 비로그인 (`LOGIN_REQUIRED`) / 응답 `422`: `limit` 범위 오류 (`INVALID_REQUEST`)
+
+## DB 확인 가이드
+
+대화 로그는 세 가지 방법으로 확인할 수 있습니다.
+
+1. **화면:** 로그인 후 `/chat`에 들어가면 내 이전 대화가 시간순으로 표시됩니다.
+2. **API:** `GET /api/me/chats` (위 명세 참고). 브라우저에서 로그인한 상태로 주소창에 입력해도 JSON이 보입니다.
+3. **SQL / 스크립트:** 서버에서 실행합니다.
+
+```bash
+# sqlite3 명령어가 있을 때
+sqlite3 chatbot.db < scripts/check_logs.sql
+
+# sqlite3 명령어가 없을 때 (같은 SQL을 파이썬으로 실행)
+python -m scripts.check_logs
+
+# 특정 사용자의 대화만 시간순으로
+python -m scripts.check_logs alice
+```
+
+`scripts/check_logs.sql`은 최근 대화 20개(사용자, 시각, 질문, 응답)와 사용자별 대화 수를 조회합니다.
+
+실행 결과 예시:
+
+```
+chat_id | username | created_at | question | answer
+------------------------------------------------------------
+3 | alice | 2026-12-07 10:26:34 | 내가 방금 뭘 물어봤지? | 직전에 ...
+2 | alice | 2026-12-07 10:26:34 | 로그 보는 법 | ...
+```
+
 ## DB 구조
 
 SQLite 파일(`DATABASE_PATH`, 기본 `chatbot.db`)은 서버를 처음 실행할 때 자동으로 만들어집니다.
