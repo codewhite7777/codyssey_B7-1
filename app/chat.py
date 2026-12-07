@@ -7,7 +7,7 @@ import sqlite3
 import time
 import uuid
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
@@ -120,3 +120,41 @@ async def chat_api(
         logger.error("db_save_fail user_id=%s request_id=%s error=%s", user_id, request_id, e)
 
     return {"chat_id": chat_id, "answer": answer}
+
+
+@router.get("/api/me/chats")
+def my_chats_api(
+    limit: int = Query(20, ge=1, le=100),
+    user=Depends(get_current_user),
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    """로그인한 사용자 본인의 대화 로그를 최신순으로 돌려준다."""
+    if user is None:
+        return error_response("LOGIN_REQUIRED", "로그인이 필요합니다.", 401)
+
+    rows = conn.execute(
+        """
+        SELECT id, question, answer, created_at
+        FROM chats
+        WHERE user_id = ?
+        ORDER BY id DESC
+        LIMIT ?
+        """,
+        (user["id"], limit),
+    ).fetchall()
+    logger.info("chat_history_viewed user_id=%s count=%d", user["id"], len(rows))
+
+    return {
+        "user_id": user["id"],
+        "username": user["username"],
+        "count": len(rows),
+        "chats": [
+            {
+                "chat_id": row["id"],
+                "question": row["question"],
+                "answer": row["answer"],
+                "created_at": row["created_at"],
+            }
+            for row in rows
+        ],
+    }
