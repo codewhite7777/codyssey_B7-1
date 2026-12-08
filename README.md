@@ -1,94 +1,149 @@
 # AI 챗봇 서비스
 
-FastAPI, SQLite, Gemini API로 만든 웹 기반 AI 챗봇 서비스입니다.
+FastAPI, SQLite, Gemini API로 만든 웹 기반 AI 챗봇 서비스입니다. 로그인한 사용자가 질문하면 서버가 이전 대화와 함께 Gemini에 전달하고, 답변을 같은 화면에 보여 준 뒤 대화를 사용자별로 저장합니다.
 
-> 문서는 단계별로 채워 나갑니다.
+- **서비스 URL:** 배포 후 기재 (`http://<EC2 퍼블릭 IP>:8000`)
+- **GitHub:** https://github.com/codewhite7777/codyssey_B7-1
 
-## 실행 방법 (로컬)
+## 목차
 
-```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env   # 값 채우기
-uvicorn app.main:app --reload
-```
+1. [프로젝트 개요](#프로젝트-개요)
+2. [시스템 구조](#시스템-구조)
+3. [채팅 요청 처리 흐름](#채팅-요청-처리-흐름)
+4. [인증과 접근 제어](#인증과-접근-제어)
+5. [문맥 유지 전략](#문맥-유지-전략)
+6. [운영: 로그와 오류 처리](#운영-로그와-오류-처리)
+7. [API 명세](#api-명세)
+8. [DB 구조](#db-구조)
+9. [DB 확인 가이드](#db-확인-가이드)
+10. [실행 방법 (로컬)](#실행-방법-로컬)
+11. [환경 변수](#환경-변수)
+12. [배포 (AWS EC2)](#배포-aws-ec2)
+13. [민감정보 관리](#민감정보-관리)
+14. [협업과 형상관리](#협업과-형상관리)
+15. [팀 구성원 역할 및 개인별 작업 요약](#팀-구성원-역할-및-개인별-작업-요약)
 
-브라우저에서 http://127.0.0.1:8000 에 접속합니다.
+## 프로젝트 개요
 
-## 배포 (AWS EC2)
+### 문제 정의
 
-Ubuntu 서버 한 대에서 uvicorn을 systemd 서비스로 실행합니다. 서버가 재부팅되거나 프로세스가 죽어도 자동으로 다시 켜집니다.
+AI API를 서비스에 그냥 붙이면 다음 네 가지 문제가 생깁니다.
 
-### 1. EC2 인스턴스 준비 (AWS 콘솔)
-
-| 항목 | 값 |
+| 문제 | 이 프로젝트의 해결 방법 |
 |---|---|
-| AMI | Ubuntu Server 24.04 LTS |
-| 인스턴스 유형 | 프리 티어 대상 (t2.micro 또는 t3.micro) |
-| 키 페어 | 새로 만들고 `.pem` 파일 보관 |
-| 보안 그룹 인바운드 | SSH `22` (내 IP), 사용자 지정 TCP `8000` (0.0.0.0/0) |
+| 브라우저에서 AI API를 직접 호출하면 API 키가 노출됩니다. | AI 호출은 서버에서만 하고, 브라우저에는 답변 텍스트만 보냅니다. |
+| AI는 이전 대화를 기억하지 못해서 "방금 뭐라고 했지?"에 답하지 못합니다. | 같은 사용자의 최근 5개 대화를 매 요청에 함께 보냅니다. |
+| 누가 무엇을 물었는지 기록이 남지 않습니다. | 모든 질문과 답변을 사용자·시각과 함께 DB에 저장하고, 사용자 기준으로 조회합니다. |
+| AI 서버가 느리거나 실패하면 화면이 멈추고 원인을 알 수 없습니다. | 15초 타임아웃과 원인별 오류 코드로 사용자에게 안내하고, 서버 로그에 원인을 남깁니다. |
 
-### 2. 서버 접속
+### 타겟 사용자
 
-```bash
-chmod 400 my-key.pem
-ssh -i my-key.pem ubuntu@<EC2 퍼블릭 IP>
-```
+- **질문하는 사용자:** 학습이나 업무 중에 궁금한 것을 바로 묻고, 이전 질문에 이어서 묻고 싶은 사람
+- **운영자·평가자:** 누가 언제 무엇을 물었는지, 장애가 났을 때 어디서 실패했는지 확인해야 하는 사람
 
-### 3. 설치 (EC2 안에서)
+### 핵심 시나리오
 
-```bash
-sudo apt update && sudo apt install -y python3-venv git
-sudo timedatectl set-timezone Asia/Seoul     # 대화 시각을 한국 시간으로 기록
+1. 사용자가 회원가입하면 바로 로그인되고 채팅 화면으로 이동합니다.
+2. 질문을 입력하면 새로고침 없이 같은 화면에 AI 답변이 표시됩니다.
+3. "내가 방금 뭘 물어봤지?"처럼 이어서 물으면, 직전 대화를 바탕으로 답합니다.
+4. AI 응답이 15초를 넘기면 "현재 응답이 지연되고 있어요. (error: AI_TIMEOUT)"라고 안내하고, 서버는 계속 동작합니다.
+5. 다시 로그인하면 이전 대화가 그대로 보이고, `GET /api/me/chats`로 내 기록을 JSON으로 받을 수 있습니다.
+6. 운영자는 서버 로그의 `request_id`로 한 요청의 AI 호출부터 DB 저장까지를 추적합니다.
 
-git clone https://github.com/codewhite7777/codyssey_B7-1.git
-cd codyssey_B7-1
-python3 -m venv venv
-venv/bin/pip install -r requirements.txt
+### 기술 스택
 
-cp .env.example .env
-nano .env    # GEMINI_API_KEY, SECRET_KEY 입력
-```
-
-`SECRET_KEY` 생성:
-
-```bash
-python3 -c "import secrets; print(secrets.token_hex(32))"
-```
-
-### 4. 서비스 등록과 실행
-
-```bash
-sudo cp deploy/chatbot.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now chatbot
-sudo systemctl status chatbot      # active (running) 확인
-```
-
-브라우저에서 `http://<EC2 퍼블릭 IP>:8000` 으로 접속합니다.
-
-### 5. 운영 명령
-
-| 할 일 | 명령 |
+| 영역 | 사용 기술 |
 |---|---|
-| 서버 로그 실시간 보기 | `journalctl -u chatbot -f` |
-| 채팅 이벤트 로그만 보기 | `journalctl -u chatbot \| grep -E "request_received\|ai_call\|db_save"` |
-| 재시작 | `sudo systemctl restart chatbot` |
-| 새 코드 반영 | `git pull && venv/bin/pip install -r requirements.txt && sudo systemctl restart chatbot` |
-| 대화 로그 확인 | `venv/bin/python -m scripts.check_logs` |
+| 백엔드 | Python 3, FastAPI, uvicorn |
+| 화면 | Jinja2 템플릿, 바닐라 JavaScript(`fetch`) |
+| DB | SQLite (파이썬 표준 `sqlite3`, ORM 없음) |
+| AI | Google Gemini API (`generateContent` REST, `httpx`) |
+| 인증 | PBKDF2-SHA256 비밀번호 해시, 서명된 세션 쿠키 |
+| 배포 | AWS EC2 (Ubuntu), systemd |
 
-> EC2 인스턴스를 중지했다가 다시 시작하면 퍼블릭 IP가 바뀝니다. 평가 기간에는 인스턴스를 켜 둡니다.
+## 시스템 구조
 
-## 환경 변수
+```mermaid
+flowchart LR
+    B[사용자 브라우저] -- HTTP 요청 --> U
+    U -- HTML / JSON --> B
+    subgraph EC2[AWS EC2 · Ubuntu]
+        U[uvicorn :8000] --> R[FastAPI 라우트]
+        R --> A[auth.py<br/>해시 · 세션]
+        R --> C[chat.py<br/>채팅 · 로그 조회]
+        C --> AI[ai.py<br/>Gemini 호출 · 타임아웃]
+        C --> D[db.py<br/>sqlite3]
+        A --> D
+        D --> F[(chatbot.db)]
+        E[.env<br/>키 · 설정] -.-> AI
+        C -.-> L[서버 로그<br/>journald]
+    end
+    AI -- HTTPS + API 키 --> G[Gemini API]
+```
 
-| 이름 | 설명 | 기본값 |
-|---|---|---|
-| `GEMINI_API_KEY` | Gemini API 키 | 없음 (필수) |
-| `GEMINI_MODEL` | 사용할 모델 이름 | `gemini-2.5-flash` |
-| `SECRET_KEY` | 세션 쿠키 서명 키 | 없음 (필수) |
-| `AI_TIMEOUT_SECONDS` | AI 호출 타임아웃(초) | `15` |
-| `DATABASE_PATH` | SQLite 파일 경로 | `chatbot.db` |
+브라우저는 FastAPI 서버하고만 통신합니다. Gemini API 키는 서버의 `.env`에만 있으므로 브라우저에 노출되지 않습니다.
+
+### 주요 컴포넌트 역할
+
+| 파일 | 역할 |
+|---|---|
+| `app/main.py` | 앱 생성, 세션 미들웨어, 라우터 연결, 로그 설정, 공통 오류 처리기, 시작 시 DB 초기화 |
+| `app/config.py` | `.env`에서 설정값을 읽어 제공 |
+| `app/auth.py` | 비밀번호 해시, 로그인 사용자 확인(`get_current_user`), 회원가입·로그인·로그아웃 |
+| `app/chat.py` | 채팅 화면, `POST /api/chat`(검증 → 문맥 구성 → AI 호출 → 저장), `GET /api/me/chats` |
+| `app/ai.py` | Gemini 요청 생성(`build_contents`), 호출, 실패 원인 분류(`AIError`) |
+| `app/db.py` | SQLite 연결, 테이블 생성, 요청별 연결 의존성(`get_db`) |
+| `app/templates/`, `app/static/` | 화면 템플릿, 채팅 전송 스크립트(`chat.js`), 스타일 |
+| `scripts/` | 대화 로그 확인 SQL과 스크립트, 테이블 확인 스크립트 |
+| `deploy/chatbot.service` | EC2에서 서비스를 자동 실행·재시작하는 systemd 설정 |
+
+### 디렉터리 구조
+
+```
+.
+├── app/
+│   ├── main.py          # 진입점
+│   ├── config.py        # 환경 변수
+│   ├── auth.py          # 인증
+│   ├── chat.py          # 채팅 / 로그 조회
+│   ├── ai.py            # Gemini 호출
+│   ├── db.py            # SQLite
+│   ├── templating.py    # 템플릿 설정
+│   ├── templates/       # base, index, login, signup, chat
+│   └── static/          # chat.js, style.css
+├── scripts/             # check_logs.sql, check_logs.py, show_tables.py
+├── deploy/              # chatbot.service
+├── .env.example         # 환경 변수 견본 (값 없음)
+├── .gitignore
+└── requirements.txt
+```
+
+## 채팅 요청 처리 흐름
+
+```mermaid
+sequenceDiagram
+    participant B as 브라우저
+    participant S as FastAPI (/api/chat)
+    participant DB as SQLite
+    participant G as Gemini API
+    B->>S: POST 질문 + 세션 쿠키
+    Note over S: request_received
+    S->>S: 로그인 확인 (없으면 401)
+    S->>S: 입력 검증 (빈 값·1000자 초과면 400)
+    S->>DB: 같은 사용자의 최근 5개 대화 조회
+    Note over S: ai_call_start
+    S->>G: 이전 대화 + 새 질문 (타임아웃 15초)
+    alt 성공
+        G-->>S: 답변
+        Note over S: ai_call_success
+        S->>DB: INSERT (user_id, question, answer)
+        Note over S: db_save_success / db_save_fail
+        S-->>B: 200 chat_id, answer
+    else 타임아웃·실패
+        Note over S: ai_call_fail
+        S-->>B: 504 또는 502 error, message
+    end
+```
 
 ## 인증과 접근 제어
 
@@ -162,6 +217,16 @@ DB 저장에 실패하면 이미 받은 답변은 그대로 보여 주고(`chat_
 
 ## API 명세
 
+| 메서드 | 경로 | 로그인 | 설명 |
+|---|---|---|---|
+| GET | `/` | 불필요 | 메인 페이지 |
+| GET / POST | `/signup` | 불필요 | 회원가입 화면 / 처리 (폼: `username`, `password`) |
+| GET / POST | `/login` | 불필요 | 로그인 화면 / 처리 (폼: `username`, `password`) |
+| POST | `/logout` | 필요 | 로그아웃 |
+| GET | `/chat` | 필요 | 채팅 화면 (이전 대화 포함) |
+| POST | `/api/chat` | 필요 | 질문 → AI 응답 (JSON) |
+| GET | `/api/me/chats` | 필요 | 내 대화 로그 조회 (JSON) |
+
 ### `POST /api/chat`
 
 로그인한 사용자의 질문을 Gemini에 보내고, 대화를 DB에 저장한 뒤 응답을 돌려줍니다.
@@ -224,6 +289,53 @@ curl -b cookie.txt "http://<서버주소>/api/me/chats?limit=2"
 
 응답 `401`: 비로그인 (`LOGIN_REQUIRED`) / 응답 `422`: `limit` 범위 오류 (`INVALID_REQUEST`)
 
+## DB 구조
+
+SQLite 파일(`DATABASE_PATH`, 기본 `chatbot.db`)은 서버를 처음 실행할 때 자동으로 만들어집니다.
+
+```mermaid
+erDiagram
+    users ||--o{ chats : "1명이 N개 대화"
+    users {
+        INTEGER id PK
+        TEXT username UK
+        TEXT password_hash
+        TEXT created_at
+    }
+    chats {
+        INTEGER id PK
+        INTEGER user_id FK
+        TEXT question
+        TEXT answer
+        TEXT created_at
+    }
+```
+
+**users** (회원)
+
+| 컬럼 | 타입 | 설명 |
+|---|---|---|
+| `id` | INTEGER, PK | 사용자 번호 |
+| `username` | TEXT, UNIQUE | 로그인 아이디 |
+| `password_hash` | TEXT | 비밀번호 해시 (원문 저장 안 함) |
+| `created_at` | TEXT | 가입 시각 |
+
+**chats** (대화 로그)
+
+| 컬럼 | 타입 | 설명 |
+|---|---|---|
+| `id` | INTEGER, PK | 대화 번호 |
+| `user_id` | INTEGER, FK → users.id | 질문한 사용자 |
+| `question` | TEXT | 사용자 질문 |
+| `answer` | TEXT | AI 응답 |
+| `created_at` | TEXT | 생성 시각 |
+
+테이블 구성 확인:
+
+```bash
+python -m scripts.show_tables
+```
+
 ## DB 확인 가이드
 
 대화 로그는 세 가지 방법으로 확인할 수 있습니다.
@@ -254,31 +366,161 @@ chat_id | username | created_at | question | answer
 2 | alice | 2026-12-07 10:26:34 | 로그 보는 법 | ...
 ```
 
-## DB 구조
-
-SQLite 파일(`DATABASE_PATH`, 기본 `chatbot.db`)은 서버를 처음 실행할 때 자동으로 만들어집니다.
-
-**users** (회원)
-
-| 컬럼 | 타입 | 설명 |
-|---|---|---|
-| `id` | INTEGER, PK | 사용자 번호 |
-| `username` | TEXT, UNIQUE | 로그인 아이디 |
-| `password_hash` | TEXT | 비밀번호 해시 (원문 저장 안 함) |
-| `created_at` | TEXT | 가입 시각 |
-
-**chats** (대화 로그)
-
-| 컬럼 | 타입 | 설명 |
-|---|---|---|
-| `id` | INTEGER, PK | 대화 번호 |
-| `user_id` | INTEGER, FK → users.id | 질문한 사용자 |
-| `question` | TEXT | 사용자 질문 |
-| `answer` | TEXT | AI 응답 |
-| `created_at` | TEXT | 생성 시각 |
-
-테이블 구성 확인:
+## 실행 방법 (로컬)
 
 ```bash
-python -m scripts.show_tables
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env   # 값 채우기
+uvicorn app.main:app --reload
 ```
+
+브라우저에서 http://127.0.0.1:8000 에 접속합니다.
+
+`.env`의 `SECRET_KEY`가 비어 있으면 서버가 시작되지 않습니다. 생성 방법은 [환경 변수](#환경-변수)를 참고합니다.
+
+## 환경 변수
+
+| 이름 | 설명 | 기본값 |
+|---|---|---|
+| `GEMINI_API_KEY` | Gemini API 키 | 없음 (필수) |
+| `GEMINI_MODEL` | 사용할 모델 이름 | `gemini-2.5-flash` |
+| `SECRET_KEY` | 세션 쿠키 서명 키 | 없음 (필수) |
+| `AI_TIMEOUT_SECONDS` | AI 호출 타임아웃(초) | `15` |
+| `DATABASE_PATH` | SQLite 파일 경로 | `chatbot.db` |
+
+`SECRET_KEY` 생성:
+
+```bash
+python3 -c "import secrets; print(secrets.token_hex(32))"
+```
+
+## 배포 (AWS EC2)
+
+Ubuntu 서버 한 대에서 uvicorn을 systemd 서비스로 실행합니다. 서버가 재부팅되거나 프로세스가 죽어도 자동으로 다시 켜집니다.
+
+### 1. EC2 인스턴스 준비 (AWS 콘솔)
+
+| 항목 | 값 |
+|---|---|
+| AMI | Ubuntu Server 24.04 LTS |
+| 인스턴스 유형 | 프리 티어 대상 (t2.micro 또는 t3.micro) |
+| 키 페어 | 새로 만들고 `.pem` 파일 보관 |
+| 보안 그룹 인바운드 | SSH `22` (내 IP), 사용자 지정 TCP `8000` (0.0.0.0/0) |
+
+### 2. 서버 접속
+
+```bash
+chmod 400 my-key.pem
+ssh -i my-key.pem ubuntu@<EC2 퍼블릭 IP>
+```
+
+### 3. 설치 (EC2 안에서)
+
+```bash
+sudo apt update && sudo apt install -y python3-venv git
+sudo timedatectl set-timezone Asia/Seoul     # 대화 시각을 한국 시간으로 기록
+
+git clone https://github.com/codewhite7777/codyssey_B7-1.git
+cd codyssey_B7-1
+python3 -m venv venv
+venv/bin/pip install -r requirements.txt
+
+cp .env.example .env
+nano .env    # GEMINI_API_KEY, SECRET_KEY 입력
+```
+
+`SECRET_KEY` 생성:
+
+```bash
+python3 -c "import secrets; print(secrets.token_hex(32))"
+```
+
+### 4. 서비스 등록과 실행
+
+```bash
+sudo cp deploy/chatbot.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now chatbot
+sudo systemctl status chatbot      # active (running) 확인
+```
+
+브라우저에서 `http://<EC2 퍼블릭 IP>:8000` 으로 접속합니다.
+
+### 5. 운영 명령
+
+| 할 일 | 명령 |
+|---|---|
+| 서버 로그 실시간 보기 | `journalctl -u chatbot -f` |
+| 채팅 이벤트 로그만 보기 | `journalctl -u chatbot \| grep -E "request_received\|ai_call\|db_save"` |
+| 재시작 | `sudo systemctl restart chatbot` |
+| 새 코드 반영 | `git pull && venv/bin/pip install -r requirements.txt && sudo systemctl restart chatbot` |
+| 대화 로그 확인 | `venv/bin/python -m scripts.check_logs` |
+
+> EC2 인스턴스를 중지했다가 다시 시작하면 퍼블릭 IP가 바뀝니다. 평가 기간에는 인스턴스를 켜 둡니다.
+
+## 민감정보 관리
+
+| 항목 | 적용 내용 |
+|---|---|
+| 키 보관 위치 | `GEMINI_API_KEY`, `SECRET_KEY`는 `.env`에만 저장합니다. 코드와 문서에는 실제 값을 쓰지 않습니다. |
+| 저장소 제외 | `.gitignore`에 `.env`, `*.db`, `*.log`를 등록해 키, 대화 데이터, 로그가 GitHub에 올라가지 않습니다. |
+| 견본 제공 | `.env.example`에 변수 이름과 기본값만 적어 둡니다. 실행하는 사람이 복사해서 값을 채웁니다. |
+| 키 노출 방지 | Gemini 호출은 서버에서만 하고, 키는 요청 헤더(`x-goog-api-key`)로 보냅니다. 브라우저에는 답변만 전달됩니다. |
+| 비밀번호 | PBKDF2-SHA256(사용자별 salt, 20만 회 반복) 해시로만 저장합니다. 원문은 저장하지 않습니다. |
+| 세션 | 쿠키는 `SECRET_KEY`로 서명되어 위조할 수 없습니다. `SECRET_KEY`가 없으면 서버가 시작을 거부합니다. |
+| 오류 응답 | 사용자에게는 오류 코드와 안내만 보내고, AI 오류 본문 등 상세 원인은 서버 로그에만 남깁니다. |
+
+## 협업과 형상관리
+
+### 브랜치 전략
+
+| 브랜치 | 용도 |
+|---|---|
+| `main` | 배포 버전. `develop`에서 릴리스 PR로만 합칩니다. |
+| `develop` | 통합 브랜치. 기능 브랜치를 PR로 합칩니다. |
+| `feature/*`, `docs/*` | 단계별 작업 브랜치. `develop`에서 만들고, 끝나면 PR을 엽니다. |
+
+작업 흐름: `develop`에서 브랜치 생성 → 커밋 → PR 작성(작업 내용·확인 결과 기재) → `develop`에 머지 → 배포 시점에 `develop` → `main` 릴리스 PR.
+
+### PR 기록
+
+| PR | 브랜치 | 내용 |
+|---|---|---|
+| #1 | `feature/setup` | 프로젝트 뼈대, 환경 변수 관리 |
+| #2 | `feature/base-page` | FastAPI 앱, 기본 페이지 |
+| #3 | `feature/db` | SQLite 연결, `users`·`chats` 테이블 |
+| #4 | `feature/auth` | 회원가입, 로그인, 접근 제어 |
+| #5 | `feature/chat` | 채팅 화면, Gemini 호출 |
+| #6 | `feature/context` | 최근 5개 대화로 문맥 유지 |
+| #7 | `feature/error-logging` | 이벤트 로그, 실패·타임아웃 처리, 입력 검증 |
+| #8 | `feature/chat-history` | 내 대화 로그 조회 API, 확인용 SQL |
+| #9 | `feature/deploy` | EC2 배포 설정과 문서 |
+| #10 | `develop` → `main` | 릴리스 v1 |
+| #11 | `docs/readme` | 기술 문서 완성 |
+
+## 팀 구성원 역할 및 개인별 작업 요약
+
+이 프로젝트는 **1인**으로 진행했습니다. 기획, 백엔드, 화면, DB, 배포, 문서를 모두 직접 맡았습니다.
+
+| 구성원 | 역할 |
+|---|---|
+| codewhite7777 | 기획, 백엔드(FastAPI), 프론트엔드(템플릿·JS), DB 설계, AI 연동, 배포, 문서화 |
+
+### 개인별 작업 요약
+
+| 단계 | 작업 | PR | 커밋 |
+|---|---|---|---|
+| 0 | 저장소 초기화, `.gitignore`, `requirements.txt`, `.env.example`, 설정 모듈 | #1 | 4 (+ 최초 커밋 1) |
+| 1 | FastAPI 앱 진입점, 공통 레이아웃과 메인 페이지 템플릿, 기본 CSS | #2 | 4 |
+| 2 | SQLite 연결과 테이블 스키마, 시작 시 자동 생성, 테이블 확인 스크립트 | #3 | 4 |
+| 3 | PBKDF2 해시, 회원가입·로그인·로그아웃, 세션 미들웨어, 로그인 전용 채팅 페이지 | #4 | 6 |
+| 4 | Gemini 호출 모듈, 채팅 API, 새로고침 없는 채팅 화면 | #5 | 6 |
+| 5 | 최근 5개 대화를 Gemini 형식으로 만들어 함께 전송 | #6 | 3 |
+| 6 | `AIError` 실패 분류, 입력 검증, 단계별 이벤트 로그, 공통 오류 처리기 | #7 | 5 |
+| 7 | `GET /api/me/chats`, `check_logs.sql`, `check_logs.py` | #8 | 4 |
+| 8 | systemd 서비스 설정, EC2 배포 문서 | #9 | 2 |
+| 9 | README 기술 문서 완성 (개요, 구조, 민감정보 관리, 협업, 작업 요약) | #11 | - |
+
+각 단계의 상세 변경 내용과 확인 결과는 해당 PR 본문에 기록했습니다.
