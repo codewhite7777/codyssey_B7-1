@@ -16,6 +16,70 @@ uvicorn app.main:app --reload
 
 브라우저에서 http://127.0.0.1:8000 에 접속합니다.
 
+## 배포 (AWS EC2)
+
+Ubuntu 서버 한 대에서 uvicorn을 systemd 서비스로 실행합니다. 서버가 재부팅되거나 프로세스가 죽어도 자동으로 다시 켜집니다.
+
+### 1. EC2 인스턴스 준비 (AWS 콘솔)
+
+| 항목 | 값 |
+|---|---|
+| AMI | Ubuntu Server 24.04 LTS |
+| 인스턴스 유형 | 프리 티어 대상 (t2.micro 또는 t3.micro) |
+| 키 페어 | 새로 만들고 `.pem` 파일 보관 |
+| 보안 그룹 인바운드 | SSH `22` (내 IP), 사용자 지정 TCP `8000` (0.0.0.0/0) |
+
+### 2. 서버 접속
+
+```bash
+chmod 400 my-key.pem
+ssh -i my-key.pem ubuntu@<EC2 퍼블릭 IP>
+```
+
+### 3. 설치 (EC2 안에서)
+
+```bash
+sudo apt update && sudo apt install -y python3-venv git
+sudo timedatectl set-timezone Asia/Seoul     # 대화 시각을 한국 시간으로 기록
+
+git clone https://github.com/codewhite7777/codyssey_B7-1.git
+cd codyssey_B7-1
+python3 -m venv venv
+venv/bin/pip install -r requirements.txt
+
+cp .env.example .env
+nano .env    # GEMINI_API_KEY, SECRET_KEY 입력
+```
+
+`SECRET_KEY` 생성:
+
+```bash
+python3 -c "import secrets; print(secrets.token_hex(32))"
+```
+
+### 4. 서비스 등록과 실행
+
+```bash
+sudo cp deploy/chatbot.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now chatbot
+sudo systemctl status chatbot      # active (running) 확인
+```
+
+브라우저에서 `http://<EC2 퍼블릭 IP>:8000` 으로 접속합니다.
+
+### 5. 운영 명령
+
+| 할 일 | 명령 |
+|---|---|
+| 서버 로그 실시간 보기 | `journalctl -u chatbot -f` |
+| 채팅 이벤트 로그만 보기 | `journalctl -u chatbot \| grep -E "request_received\|ai_call\|db_save"` |
+| 재시작 | `sudo systemctl restart chatbot` |
+| 새 코드 반영 | `git pull && venv/bin/pip install -r requirements.txt && sudo systemctl restart chatbot` |
+| 대화 로그 확인 | `venv/bin/python -m scripts.check_logs` |
+
+> EC2 인스턴스를 중지했다가 다시 시작하면 퍼블릭 IP가 바뀝니다. 평가 기간에는 인스턴스를 켜 둡니다.
+
 ## 환경 변수
 
 | 이름 | 설명 | 기본값 |
