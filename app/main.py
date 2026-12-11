@@ -14,7 +14,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app import auth, chat
 from app.auth import get_current_user
-from app.config import SECRET_KEY
+from app.config import GEMINI_API_KEY, SECRET_KEY
 from app.db import init_db
 from app.templating import templates
 
@@ -25,6 +25,9 @@ logging.getLogger("httpx").setLevel(logging.WARNING)  # httpx 자체 요청 로�
 
 if not SECRET_KEY:
     raise RuntimeError("SECRET_KEY 가 설정되지 않았습니다. .env 파일을 확인하세요.")
+if not GEMINI_API_KEY:
+    # 서버는 띄우되(화면·로그인 확인 가능), 채팅은 AI_ERROR 로 실패하므로 시작 로그에 원인을 남긴다.
+    logger.warning("config_missing GEMINI_API_KEY 가 비어 있어 채팅 요청이 실패합니다. .env 를 확인하세요.")
 
 BASE_DIR = Path(__file__).resolve().parent
 
