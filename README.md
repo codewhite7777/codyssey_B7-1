@@ -500,6 +500,8 @@ sudo systemctl status chatbot      # active (running) 확인
 | #9 | `feature/deploy` | EC2 배포 설정과 문서 |
 | #10 | `develop` → `main` | 릴리스 v1 |
 | #11 | `docs/readme` | 기술 문서 완성 |
+| #12 | `docs/final-check` | 최종 점검 결과 반영 (문서 정확도, 키 누락 경고) |
+| #13 | `develop` → `main` | 릴리스 v2 |
 
 ## 팀 구성원 역할 및 개인별 작업 요약
 
@@ -522,6 +524,6 @@ sudo systemctl status chatbot      # active (running) 확인
 | 6 | `AIError` 실패 분류, 입력 검증, 단계별 이벤트 로그, 공통 오류 처리기 | #7 | 5 |
 | 7 | `GET /api/me/chats`, `check_logs.sql`, `check_logs.py` | #8 | 4 |
 | 8 | systemd 서비스 설정, EC2 배포 문서 | #9 | 2 |
-| 9 | README 기술 문서 완성 (개요, 구조, 민감정보 관리, 협업, 작업 요약) | #11 | - |
+| 9 | README 기술 문서 완성 (개요, 구조, 민감정보 관리, 협업, 작업 요약), 최종 점검 결과 반영 | #11, #12 | 1 + 3 |
 
 각 단계의 상세 변경 내용과 확인 결과는 해당 PR 본문에 기록했습니다.
