@@ -75,7 +75,8 @@ flowchart LR
         C --> D[db.py<br/>sqlite3]
         A --> D
         D --> F[(chatbot.db)]
-        E[.env<br/>키 · 설정] -.-> AI
+        E[.env<br/>키 · 설정] -.-> CFG[config.py<br/>설정 읽기]
+        CFG -.-> AI
         C -.-> L[서버 로그<br/>journald]
     end
     AI -- HTTPS + API 키 --> G[Gemini API]
@@ -199,7 +200,7 @@ Gemini는 이전 대화를 기억하지 않습니다. 그래서 질문할 때마
 
 ### 오류 응답
 
-모든 오류는 `{"error": 코드, "message": 안내 문구}` 형식으로 돌아오고, 채팅 화면에 `안내 문구 (error: 코드)`로 표시됩니다.
+`/api/*` 경로의 오류는 `{"error": 코드, "message": 안내 문구}` 형식으로 돌아오고, 채팅 화면에 `안내 문구 (error: 코드)`로 표시됩니다.
 
 | 코드 | HTTP | 상황 |
 |---|---|---|
@@ -222,7 +223,7 @@ DB 저장에 실패하면 이미 받은 답변은 그대로 보여 주고(`chat_
 | GET | `/` | 불필요 | 메인 페이지 |
 | GET / POST | `/signup` | 불필요 | 회원가입 화면 / 처리 (폼: `username`, `password`) |
 | GET / POST | `/login` | 불필요 | 로그인 화면 / 처리 (폼: `username`, `password`) |
-| POST | `/logout` | 필요 | 로그아웃 |
+| POST | `/logout` | 불필요 | 로그아웃 (세션 삭제) |
 | GET | `/chat` | 필요 | 채팅 화면 (이전 대화 포함) |
 | POST | `/api/chat` | 필요 | 질문 → AI 응답 (JSON) |
 | GET | `/api/me/chats` | 필요 | 내 대화 로그 조회 (JSON) |
@@ -357,7 +358,7 @@ python -m scripts.check_logs alice
 
 `scripts/check_logs.sql`은 최근 대화 20개(사용자, 시각, 질문, 응답)와 사용자별 대화 수를 조회합니다.
 
-실행 결과 예시:
+실행 결과 예시 (`python -m scripts.check_logs`):
 
 ```
 chat_id | username | created_at | question | answer
@@ -499,6 +500,8 @@ sudo systemctl status chatbot      # active (running) 확인
 | #9 | `feature/deploy` | EC2 배포 설정과 문서 |
 | #10 | `develop` → `main` | 릴리스 v1 |
 | #11 | `docs/readme` | 기술 문서 완성 |
+| #12 | `docs/final-check` | 최종 점검 결과 반영 (문서 정확도, 키 누락 경고) |
+| #13 | `develop` → `main` | 릴리스 v2 |
 
 ## 팀 구성원 역할 및 개인별 작업 요약
 
@@ -521,6 +524,6 @@ sudo systemctl status chatbot      # active (running) 확인
 | 6 | `AIError` 실패 분류, 입력 검증, 단계별 이벤트 로그, 공통 오류 처리기 | #7 | 5 |
 | 7 | `GET /api/me/chats`, `check_logs.sql`, `check_logs.py` | #8 | 4 |
 | 8 | systemd 서비스 설정, EC2 배포 문서 | #9 | 2 |
-| 9 | README 기술 문서 완성 (개요, 구조, 민감정보 관리, 협업, 작업 요약) | #11 | - |
+| 9 | README 기술 문서 완성 (개요, 구조, 민감정보 관리, 협업, 작업 요약), 최종 점검 결과 반영 | #11, #12 | 1 + 3 |
 
 각 단계의 상세 변경 내용과 확인 결과는 해당 PR 본문에 기록했습니다.
