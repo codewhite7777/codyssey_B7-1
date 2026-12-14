@@ -4,6 +4,7 @@ FastAPI, SQLite, Gemini API로 만든 웹 기반 AI 챗봇 서비스입니다. �
 
 - **서비스 URL:** 배포 후 기재 (`http://<EC2 퍼블릭 IP>:8000`)
 - **GitHub:** https://github.com/codewhite7777/codyssey_B7-1
+- **작동 원리 애니메이션:** [docs/animation.html](docs/animation.html) — 과제 요구사항과 요청 한 번의 흐름을 장면별로 보여 줍니다. 파일을 내려받아 브라우저로 엽니다.
 
 ## 목차
 
