@@ -16,6 +16,7 @@ function addMessage(text, who) {
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault(); // 페이지 새로고침 없이 처리
+  if (sendButton.disabled) return; // 답을 기다리는 중에는 Enter 로도 다시 보내지 않는다
   const message = input.value;
   if (!message.trim()) return;
 
