@@ -510,6 +510,9 @@ sudo systemctl status chatbot      # active (running) 확인
 | #18 | `feature/deploy-fixes` | 배포 확인 결과 반영 (모델 변경, 서비스 URL, 오류 로그 한 줄 기록, 일반 문장 답변) |
 | #19 | `docs/readme-v4` | 협업 기록에 #18~#20 반영 |
 | #20 | `develop` → `main` | 릴리스 v4 |
+| #21 | `feature/fix-long-text-wrap` | 띄어쓰기 없는 긴 글자가 말풍선 밖으로 넘치는 문제 수정 |
+| #22 | `docs/readme-v5` | 협업 기록에 #21~#23 반영 |
+| #23 | `develop` → `main` | 릴리스 v5 |
 
 ## 팀 구성원 역할 및 개인별 작업 요약
 
@@ -536,5 +539,6 @@ sudo systemctl status chatbot      # active (running) 확인
 | 10 | 요구사항과 요청 흐름을 장면별로 보여 주는 작동 원리 애니메이션 (`docs/animation.html`) | #14 | 2 |
 | 11 | 예외·엣지 상황 34가지 점검, 대기 중 Enter 중복 전송과 AI 빈 답변 저장 수정 | #15 | 1 |
 | 12 | EC2 배포, 실제 Gemini 확인 결과 반영 (모델 변경, 서비스 URL, 오류 로그, 답변 형식) | #18 | 1 |
+| 13 | 긴 글자(URL 등) 말풍선 줄바꿈 수정 | #21 | 1 |
 
 각 단계의 상세 변경 내용과 확인 결과는 해당 PR 본문에 기록했습니다.
