@@ -61,6 +61,7 @@ button.link { background: none; border: 0; padding: 0; color: #2563eb; font: inh
   padding: 10px 14px;
   border-radius: 12px;
   white-space: pre-wrap;
+  overflow-wrap: anywhere; /* 띄어쓰기 없는 긴 글자(URL 등)도 말풍선 안에서 줄바꿈 */
   line-height: 1.5;
 }
 .msg.user { align-self: flex-end; background: #2563eb; color: #fff; }
