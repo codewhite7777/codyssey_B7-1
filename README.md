@@ -4,7 +4,7 @@ FastAPI, SQLite, Gemini API로 만든 웹 기반 AI 챗봇 서비스입니다. �
 
 - **서비스 URL:** http://13.125.25.189:8000
 - **GitHub:** https://github.com/codewhite7777/codyssey_B7-1
-- **작동 원리 애니메이션:** [docs/animation.html](docs/animation.html) — 과제 요구사항과 요청 한 번의 흐름을 장면별로 보여 줍니다. 파일을 내려받아 브라우저로 엽니다.
+- **작동 원리 애니메이션:** [바로 열기](https://codewhite7777.github.io/codyssey_B7-1/docs/animation.html) — 과제 요구사항과 요청 한 번의 흐름을 장면별로 보여 줍니다. 마지막 장면에 "요구사항 → 어디서 → 평가 때 보여 줄 것" 정리표가 있습니다. (파일: `docs/animation.html`)
 
 ## 목차
 
@@ -513,6 +513,8 @@ sudo systemctl status chatbot      # active (running) 확인
 | #21 | `feature/fix-long-text-wrap` | 띄어쓰기 없는 긴 글자가 말풍선 밖으로 넘치는 문제 수정 |
 | #22 | `docs/readme-v5` | 협업 기록에 #21~#23 반영 |
 | #23 | `develop` → `main` | 릴리스 v5 |
+| #24 | `docs/pages-link` | GitHub Pages로 애니메이션 바로 열기 링크, 협업 기록에 #24~#25 반영 |
+| #25 | `develop` → `main` | 릴리스 v6 |
 
 ## 팀 구성원 역할 및 개인별 작업 요약
 
@@ -540,5 +542,6 @@ sudo systemctl status chatbot      # active (running) 확인
 | 11 | 예외·엣지 상황 34가지 점검, 대기 중 Enter 중복 전송과 AI 빈 답변 저장 수정 | #15 | 1 |
 | 12 | EC2 배포, 실제 Gemini 확인 결과 반영 (모델 변경, 서비스 URL, 오류 로그, 답변 형식) | #18 | 1 |
 | 13 | 긴 글자(URL 등) 말풍선 줄바꿈 수정 | #21 | 1 |
+| 14 | GitHub Pages 공개, README 애니메이션 링크를 바로 열리는 주소로 변경 | #24 | 1 |
 
 각 단계의 상세 변경 내용과 확인 결과는 해당 PR 본문에 기록했습니다.
