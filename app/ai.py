@@ -9,6 +9,9 @@ from app.config import AI_TIMEOUT_SECONDS, GEMINI_API_KEY, GEMINI_MODEL
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
+# 화면은 답변을 글자 그대로 보여 주므로(textContent), 마크다운 기호 없이 답하도록 요청한다.
+SYSTEM_INSTRUCTION = "답변은 마크다운 기호(**, #, * 목록 등) 없이 일반 문장으로 작성하세요."
+
 
 class AIError(Exception):
     """AI 호출 실패. code 는 사용자 응답과 로그에, detail 은 로그에만 쓴다."""
@@ -38,7 +41,10 @@ def build_contents(question: str, history: list[tuple[str, str]]) -> list[dict]:
 async def ask_gemini(question: str, history: list[tuple[str, str]]) -> str:
     """이전 대화와 함께 질문을 Gemini에 보내고 응답 텍스트를 돌려준다."""
     url = GEMINI_URL.format(model=GEMINI_MODEL)
-    payload = {"contents": build_contents(question, history)}
+    payload = {
+        "systemInstruction": {"parts": [{"text": SYSTEM_INSTRUCTION}]},
+        "contents": build_contents(question, history),
+    }
 
     try:
         async with httpx.AsyncClient(timeout=AI_TIMEOUT_SECONDS) as client:
@@ -62,7 +68,7 @@ async def ask_gemini(question: str, history: list[tuple[str, str]]) -> str:
     except httpx.HTTPStatusError as e:
         raise AIError(
             "AI_ERROR", "AI 서비스에서 오류가 발생했어요. 잠시 후 다시 시도해 주세요.", 502,
-            f"status={e.response.status_code} body={e.response.text[:200]}",
+            f"status={e.response.status_code} body={' '.join(e.response.text.split())[:300]}",  # 여러 줄 응답을 한 줄로
         )
     except httpx.RequestError as e:
         raise AIError(
