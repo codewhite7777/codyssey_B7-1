@@ -4,6 +4,7 @@ FastAPI, SQLite, Gemini API로 만든 웹 기반 AI 챗봇 서비스입니다. �
 
 - **서비스 URL:** 배포 후 기재 (`http://<EC2 퍼블릭 IP>:8000`)
 - **GitHub:** https://github.com/codewhite7777/codyssey_B7-1
+- **작동 원리 애니메이션:** [docs/animation.html](docs/animation.html) — 과제 요구사항과 요청 한 번의 흐름을 장면별로 보여 줍니다. 파일을 내려받아 브라우저로 엽니다.
 
 ## 목차
 
@@ -502,6 +503,7 @@ sudo systemctl status chatbot      # active (running) 확인
 | #11 | `docs/readme` | 기술 문서 완성 |
 | #12 | `docs/final-check` | 최종 점검 결과 반영 (문서 정확도, 키 누락 경고) |
 | #13 | `develop` → `main` | 릴리스 v2 |
+| #14 | `docs/animation` | 요구사항·요청 흐름 작동 원리 애니메이션 |
 
 ## 팀 구성원 역할 및 개인별 작업 요약
 
@@ -525,5 +527,6 @@ sudo systemctl status chatbot      # active (running) 확인
 | 7 | `GET /api/me/chats`, `check_logs.sql`, `check_logs.py` | #8 | 4 |
 | 8 | systemd 서비스 설정, EC2 배포 문서 | #9 | 2 |
 | 9 | README 기술 문서 완성 (개요, 구조, 민감정보 관리, 협업, 작업 요약), 최종 점검 결과 반영 | #11, #12 | 1 + 3 |
+| 10 | 요구사항과 요청 흐름을 장면별로 보여 주는 작동 원리 애니메이션 (`docs/animation.html`) | #14 | 2 |
 
 각 단계의 상세 변경 내용과 확인 결과는 해당 PR 본문에 기록했습니다.
