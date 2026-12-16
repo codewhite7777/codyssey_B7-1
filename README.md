@@ -4,6 +4,7 @@ FastAPI, SQLite, Gemini API로 만든 웹 기반 AI 챗봇 서비스입니다. �
 
 - **서비스 URL:** 배포 후 기재 (`http://<EC2 퍼블릭 IP>:8000`)
 - **GitHub:** https://github.com/codewhite7777/codyssey_B7-1
+- **작동 원리 애니메이션:** [docs/animation.html](docs/animation.html) — 과제 요구사항과 요청 한 번의 흐름을 장면별로 보여 줍니다. 파일을 내려받아 브라우저로 엽니다.
 
 ## 목차
 
@@ -211,7 +212,7 @@ Gemini는 이전 대화를 기억하지 않습니다. 그래서 질문할 때마
 | `AI_TIMEOUT` | 504 | Gemini가 `AI_TIMEOUT_SECONDS` 안에 응답하지 않음 |
 | `AI_ERROR` | 502 | Gemini가 오류 상태 코드를 반환 (키 오류, 사용량 초과 등) |
 | `AI_UNAVAILABLE` | 502 | Gemini 서버에 연결할 수 없음 |
-| `AI_BAD_RESPONSE` | 502 | 응답에 답변이 없음 (안전 필터 차단 등) |
+| `AI_BAD_RESPONSE` | 502 | 응답에 답변이 없거나 빈 답변 (안전 필터 차단 등) |
 | `INTERNAL_ERROR` | 500 | 그 밖의 예상하지 못한 오류 |
 
 DB 저장에 실패하면 이미 받은 답변은 그대로 보여 주고(`chat_id: null`), `db_save_fail` 로그로 원인을 남깁니다.
@@ -502,6 +503,10 @@ sudo systemctl status chatbot      # active (running) 확인
 | #11 | `docs/readme` | 기술 문서 완성 |
 | #12 | `docs/final-check` | 최종 점검 결과 반영 (문서 정확도, 키 누락 경고) |
 | #13 | `develop` → `main` | 릴리스 v2 |
+| #14 | `docs/animation` | 요구사항·요청 흐름 작동 원리 애니메이션 |
+| #15 | `feature/fix-edge-cases` | 예외 점검에서 찾은 버그 수정 (대기 중 Enter 중복 전송, AI 빈 답변 저장) |
+| #16 | `docs/readme-v3` | 협업 기록에 #15~#17 반영 |
+| #17 | `develop` → `main` | 릴리스 v3 |
 
 ## 팀 구성원 역할 및 개인별 작업 요약
 
@@ -525,5 +530,7 @@ sudo systemctl status chatbot      # active (running) 확인
 | 7 | `GET /api/me/chats`, `check_logs.sql`, `check_logs.py` | #8 | 4 |
 | 8 | systemd 서비스 설정, EC2 배포 문서 | #9 | 2 |
 | 9 | README 기술 문서 완성 (개요, 구조, 민감정보 관리, 협업, 작업 요약), 최종 점검 결과 반영 | #11, #12 | 1 + 3 |
+| 10 | 요구사항과 요청 흐름을 장면별로 보여 주는 작동 원리 애니메이션 (`docs/animation.html`) | #14 | 2 |
+| 11 | 예외·엣지 상황 34가지 점검, 대기 중 Enter 중복 전송과 AI 빈 답변 저장 수정 | #15 | 1 |
 
 각 단계의 상세 변경 내용과 확인 결과는 해당 PR 본문에 기록했습니다.

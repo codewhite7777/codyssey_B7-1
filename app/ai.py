@@ -49,7 +49,10 @@ async def ask_gemini(question: str, history: list[tuple[str, str]]) -> str:
             )
         response.raise_for_status()  # 4xx/5xx 응답이면 예외 발생
         data = response.json()
-        return data["candidates"][0]["content"]["parts"][0]["text"]
+        answer = data["candidates"][0]["content"]["parts"][0]["text"]
+        if not answer.strip():
+            raise ValueError("empty answer")  # 빈 답은 저장하지 않고 AI_BAD_RESPONSE 로 처리
+        return answer
 
     except httpx.TimeoutException:
         raise AIError(
