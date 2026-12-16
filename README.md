@@ -211,7 +211,7 @@ Gemini는 이전 대화를 기억하지 않습니다. 그래서 질문할 때마
 | `AI_TIMEOUT` | 504 | Gemini가 `AI_TIMEOUT_SECONDS` 안에 응답하지 않음 |
 | `AI_ERROR` | 502 | Gemini가 오류 상태 코드를 반환 (키 오류, 사용량 초과 등) |
 | `AI_UNAVAILABLE` | 502 | Gemini 서버에 연결할 수 없음 |
-| `AI_BAD_RESPONSE` | 502 | 응답에 답변이 없음 (안전 필터 차단 등) |
+| `AI_BAD_RESPONSE` | 502 | 응답에 답변이 없거나 빈 답변 (안전 필터 차단 등) |
 | `INTERNAL_ERROR` | 500 | 그 밖의 예상하지 못한 오류 |
 
 DB 저장에 실패하면 이미 받은 답변은 그대로 보여 주고(`chat_id: null`), `db_save_fail` 로그로 원인을 남깁니다.
