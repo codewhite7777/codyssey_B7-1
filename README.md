@@ -2,7 +2,7 @@
 
 FastAPI, SQLite, Gemini API로 만든 웹 기반 AI 챗봇 서비스입니다. 로그인한 사용자가 질문하면 서버가 이전 대화와 함께 Gemini에 전달하고, 답변을 같은 화면에 보여 준 뒤 대화를 사용자별로 저장합니다.
 
-- **서비스 URL:** 배포 후 기재 (`http://<EC2 퍼블릭 IP>:8000`)
+- **서비스 URL:** http://13.125.25.189:8000
 - **GitHub:** https://github.com/codewhite7777/codyssey_B7-1
 - **작동 원리 애니메이션:** [docs/animation.html](docs/animation.html) — 과제 요구사항과 요청 한 번의 흐름을 장면별로 보여 줍니다. 파일을 내려받아 브라우저로 엽니다.
 
@@ -93,7 +93,7 @@ flowchart LR
 | `app/config.py` | `.env`에서 설정값을 읽어 제공 |
 | `app/auth.py` | 비밀번호 해시, 로그인 사용자 확인(`get_current_user`), 회원가입·로그인·로그아웃 |
 | `app/chat.py` | 채팅 화면, `POST /api/chat`(검증 → 문맥 구성 → AI 호출 → 저장), `GET /api/me/chats` |
-| `app/ai.py` | Gemini 요청 생성(`build_contents`), 호출, 실패 원인 분류(`AIError`) |
+| `app/ai.py` | Gemini 요청 생성(`build_contents`, 일반 문장 답변 지시), 호출, 실패 원인 분류(`AIError`) |
 | `app/db.py` | SQLite 연결, 테이블 생성, 요청별 연결 의존성(`get_db`) |
 | `app/templates/`, `app/static/` | 화면 템플릿, 채팅 전송 스크립트(`chat.js`), 스타일 |
 | `scripts/` | 대화 로그 확인 SQL과 스크립트, 테이블 확인 스크립트 |
@@ -387,7 +387,7 @@ uvicorn app.main:app --reload
 | 이름 | 설명 | 기본값 |
 |---|---|---|
 | `GEMINI_API_KEY` | Gemini API 키 | 없음 (필수) |
-| `GEMINI_MODEL` | 사용할 모델 이름 | `gemini-2.5-flash` |
+| `GEMINI_MODEL` | 사용할 모델 이름 | `gemini-3.5-flash-lite` |
 | `SECRET_KEY` | 세션 쿠키 서명 키 | 없음 (필수) |
 | `AI_TIMEOUT_SECONDS` | AI 호출 타임아웃(초) | `15` |
 | `DATABASE_PATH` | SQLite 파일 경로 | `chatbot.db` |
