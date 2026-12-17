@@ -102,9 +102,9 @@ const SCENES = [
     t: "프로젝트 개요",
     vis: `
       <div class="ov">
-        <div class="row"><span class="k">문제 정의</span><span class="v">AI API를 그냥 붙이면 <b>키가 노출</b>되고, <b>이전 대화를 기억하지 못하고</b>, <b>누가 무엇을 물었는지 기록이 남지 않는다.</b></span></div>
-        <div class="row"><span class="k">타겟 사용자</span><span class="v">챗봇에게 질문하는 <b>사용자</b>, 그리고 대화 기록을 확인하는 <b>운영자 · 평가자</b></span></div>
-        <div class="row"><span class="k">핵심 시나리오</span><span class="v flow"><i>회원가입 · 로그인</i>→<i>질문</i>→<i>답변 확인</i>→<i>이어서 질문</i>→<i>다시 로그인해도 기록 유지</i></span></div>
+        <div class="row"><span class="k">문제 정의</span><span class="v">AI에게 질문할 때 <b>앞의 대화가 이어지지 않으면</b> 매번 처음부터 다시 설명해야 하고, <b>기록이 남지 않으면</b> 운영자가 누가 무엇을 물었는지 확인할 수 없다.</span></div>
+        <div class="row"><span class="k">타겟 사용자</span><span class="v">웹에서 AI에게 질문하고 이어서 묻고 싶은 <b>사용자</b>, 누가 언제 무엇을 물었는지 확인해야 하는 <b>운영자 · 평가자</b></span></div>
+        <div class="row"><span class="k">핵심 시나리오</span><span class="v flow"><i>회원가입 · 로그인</i>→<i>질문</i>→<i>답변 확인</i>→<i>이어서 질문</i>→<i>다시 로그인해도 이전 대화 유지</i></span></div>
       </div>`,
   },
 ];
