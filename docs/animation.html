@@ -695,6 +695,28 @@ DATABASE_PATH=chatbot.db</pre><p class="note">cp .env.example .env 후 값 입�
           OUT("EC2 터미널", [["$ journalctl -u chatbot --since today | grep 3c9e01a2"], ["10:30:12,502 INFO    ai_call_start user_id=1 request_id=3c9e01a2 history=2", 1], ["10:30:27,506 ERROR   ai_call_fail request_id=3c9e01a2 code=AI_TIMEOUT latency_ms=15004", 1], ["                     detail=timeout after 15.0s"]]) },
     ],
   },
+  {
+    t: "협업과 문서화",
+    pages: [
+      { t: "브랜치 전략 · 세 층으로 나누기", say: "작업은 <b>feature/* · docs/*</b>에서 하고, PR로 <b>develop</b>에 모읍니다. <b>main</b>은 릴리스 PR로만 바뀌므로, 배포되는 코드는 항상 <b>검토를 거친 상태</b>입니다.",
+        html: FLOW(["feature/* · docs/*", "develop", "main"]) +
+          `<div class="cases">
+          <div style="--d:.1s"><b>feature/* · docs/*</b><span>단계 하나, 수정 하나마다 새로 만드는 작업 브랜치입니다. 예: feature/auth, feature/error-logging</span></div>
+          <div style="--d:.4s"><b>develop</b><span>작업 브랜치를 PR로 합치는 통합 브랜치입니다.</span></div>
+          <div style="--d:.7s"><b>main</b><span>배포 버전입니다. develop → main 릴리스 PR로만 합칩니다. (릴리스 v1~v8)</span></div>
+        </div>` },
+      { t: "PR 기반 흐름 · 확인 결과까지 적기", say: "작업이 끝나면 PR에 <b>무엇을 바꿨는지</b>와 <b>어떻게 확인했는지</b>를 적고 합칩니다. 아래는 실제 PR #7 본문의 표 일부를 한 줄씩 옮긴 것입니다. 실패 상황을 재현한 결과가 남아 있습니다.",
+        html: FLOW(["브랜치 생성", "커밋", "PR 작성", "develop에 머지"]) +
+          OUT("PR #7 · feature/error-logging → develop", [["## 확인한 것", 1], ["가짜 Gemini 서버로 실패를 재현했습니다 (타임아웃 2초로 설정)."], [""], ["4초 지연 → 504 AI_TIMEOUT · ai_call_fail latency_ms=2020", 1], ["Gemini 500 → 502 AI_ERROR · ai_call_fail detail=status=500"], ["DB INSERT 실패 → 200, chat_id: null · db_save_fail"], [""], ["모든 경우 이후에도 서버는 계속 응답했습니다.", 1]]) },
+      { t: "문서화 · 한곳에 모으고 함께 고치기", say: "과제 산출물은 <b>README 한 곳</b>에 모았습니다. 코드나 배포가 바뀌면 <b>문서도 PR로 함께 고쳐</b> 기록을 맞춥니다. 지금까지 PR은 <b>29개</b>입니다.",
+        html: `<div class="cases">
+          <div style="--d:.1s"><b>README.md</b><span>개요, 구조, API, DB, 실행·배포, 민감정보, DB 확인 가이드, 브랜치 전략과 PR 기록</span></div>
+          <div style="--d:.4s"><b>docs/animation.html</b><span>지금 보고 있는 작동 원리 설명 (GitHub Pages로 공개)</span></div>
+          <div style="--d:.7s"><b>docs/evaluation.html · docs/images</b><span>평가 준비 페이지와 EC2 실행 결과 캡처</span></div>
+          <div style="--d:1s"><b>PR 본문</b><span>단계마다 작업 내용과 확인 결과. 문서 갱신도 docs/readme-v3~v5 같은 PR로 남깁니다.</span></div>
+        </div>` },
+    ],
+  },
 ];
 
 // ---------- 시스템 구조 그림 ----------
