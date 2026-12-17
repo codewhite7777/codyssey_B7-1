@@ -200,6 +200,22 @@
   .sql .more { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); }
   .sql .more a { color: var(--on); }
 
+  /* 과제 목표: 흐름 한 줄 + 실제 코드 */
+  .fl3 { display: flex; align-items: stretch; gap: 10px; margin-bottom: 14px; }
+  .fl3 span { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; border: 1px solid var(--line); border-radius: 12px; padding: 14px 12px; font-size: 15.5px; font-weight: 600; word-break: keep-all; animation: pop .4s ease var(--d) both; }
+  .fl3 span.last { border-color: var(--on); background: var(--onbg); color: var(--on); }
+  .fl3 b { align-self: center; color: var(--on); font-size: 20px; animation: pop .3s ease var(--d) both; }
+  .fl3 code, .say code, .cap code { font: 0.9em ui-monospace, Menlo, Consolas, monospace; background: #f3f4f6; border-radius: 5px; padding: 1px 5px; }
+  .fl3 .last code { background: #fff; }
+  .src { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .src .lb { font: 12.5px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); padding: 8px 14px; background: #f9fafb; border-bottom: 1px solid var(--line); }
+  .src pre { margin: 0; padding: 8px 0; overflow-x: auto; font: 14px/1.7 ui-monospace, Menlo, Consolas, monospace; }
+  .src .ln { display: block; padding-right: 14px; white-space: pre; }
+  .src .ln i { display: inline-block; width: 40px; padding-right: 12px; text-align: right; color: #9ca3af; font-style: normal; user-select: none; }
+  .src .ln.key { background: var(--onbg); box-shadow: inset 3px 0 0 var(--on); }
+  .src .ln.gap { color: #9ca3af; }
+  .stk { display: grid; gap: 10px; }
+
   /* 평가 때 한 줄 */
   .tell { margin-top: 22px; border-left: 4px solid var(--on); background: var(--onbg); padding: 12px 16px; border-radius: 0 10px 10px 0; font-size: 16.5px; line-height: 1.6; word-break: keep-all; }
   .tell i { font-style: normal; color: var(--on); font-weight: 700; margin-right: 8px; font-size: 13px; }
@@ -217,6 +233,7 @@
     .ov .who li { grid-template-columns: 1fr; gap: 0; }
     .erd, .two { grid-template-columns: 1fr; gap: 10px; } .erd .rel { display: none; }
     .ways, .sql .q2 { grid-template-columns: 1fr; }
+    .fl3 { flex-direction: column; } .fl3 b { transform: rotate(90deg); }
     .push, .guard { grid-template-columns: 1fr; } .push .mid b { transform: rotate(90deg); }
     .rr { grid-template-columns: 1fr; gap: 6px; } .rr .arr { transform: rotate(90deg); }
     .ov .flow { grid-template-columns: 1fr; gap: 8px; } .ov .flow li + li::after { display: none; }
@@ -240,6 +257,15 @@ const PLAN = [
   { part: "과제 산출물", items: ["프로젝트 개요", "시스템 구조", "API 명세", "DB 구조", "배포/실행", "팀 역할", "민감정보 관리", "DB 확인 가이드"] },
   { part: "과제 목표", items: ["FastAPI 웹 구성", "인증과 접근 제어", "질문 → AI → 저장 → 응답", "사용자별 저장·조회", "실패·타임아웃 처리", "협업과 문서화"] },
 ];
+
+// ---------- 장면 안에서 쓰는 조각: 흐름 한 줄, 실제 코드 ----------
+const escH = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// 흐름: 칸이 왼쪽부터 차례로 나타난다
+const FLOW = (items) => '<div class="fl3">' + items.map((t, i) => (i ? '<b style="--d:' + (i * 0.5 - 0.2) + 's">→</b>' : "") +
+  '<span style="--d:' + (i * 0.5) + 's"' + (i === items.length - 1 ? ' class="last"' : "") + ">" + t + "</span>").join("") + "</div>";
+// 코드: [줄 번호, 내용, 강조면 1], 줄 번호가 null이면 생략 표시. 저장소 파일에서 줄 번호 그대로 옮겼다.
+const CODE = (label, lines) => '<div class="src"><div class="lb">' + label + "</div><pre>" + lines.map(([n, t, k]) =>
+  n === null ? '<span class="ln gap"><i></i>⋮</span>' : '<span class="ln' + (k ? " key" : "") + '"><i>' + n + "</i>" + (escH(t) || " ") + "</span>").join("") + "</pre></div>";
 
 // ---------- 장면: 제목, 한두 문장 설명, 그림(HTML), 평가 때 한 줄 ----------
 const SCENES = [
@@ -553,6 +579,29 @@ DATABASE_PATH=chatbot.db</pre><p class="note">cp .env.example .env 후 값 입�
           <a href="images/check_logs.webp" target="_blank"><img class="cap-img in" style="--d:.4s" src="images/check_logs.webp" alt="EC2에서 check_logs 스크립트를 실행한 결과 캡처"></a>
           <p class="more">표 구조 캡처: <a href="images/show_tables.png" target="_blank">show_tables.png</a> · 서버 로그 캡처: <a href="images/server_log.webp" target="_blank">server_log.webp</a></p>
         </div>` },
+    ],
+  },
+  {
+    t: "FastAPI 웹 구성",
+    pages: [
+      { t: "라우팅 · 주소마다 함수 정하기", say: "주소와 메서드마다 실행할 함수를 정해 둡니다. <b>main.py</b>가 auth · chat 라우터를 앱에 연결해 두면, 요청이 올 때 맞는 함수가 실행됩니다.",
+        html: FLOW(["브라우저가 <code>GET /chat</code> 요청", "main.py에 연결된 chat 라우터", "<code>chat_page()</code> 실행"]) +
+          '<div class="stk">' +
+          CODE("app/main.py:50-53", [[50, "# 회원가입 / 로그인 / 로그아웃 라우트"], [51, "app.include_router(auth.router)", 1], [52, "# 채팅 화면 / 채팅 API 라우트"], [53, "app.include_router(chat.router)", 1]]) +
+          CODE("app/chat.py:48-49, 64-65", [[48, '@router.get("/chat", response_class=HTMLResponse)', 1], [49, "def chat_page("], [null], [64, '@router.post("/api/chat")', 1], [65, "async def chat_api("]]) +
+          "</div>" },
+      { t: "요청과 응답", say: "요청 본문 JSON은 <b>ChatRequest</b> 모양인지 자동으로 검사되어 body로 들어옵니다. 함수가 돌려준 <b>dict는 JSON 응답</b>이 됩니다. 모양이 틀리면 422로 거절합니다.",
+        html: FLOW(['<code>{"message": "…"}</code> 도착', "ChatRequest로 검사 · 변환", "dict를 돌려주면 JSON 응답"]) +
+          CODE("app/chat.py:34-35, 64-67, 122", [[34, "class ChatRequest(BaseModel):", 1], [35, "    message: str", 1], [null], [64, '@router.post("/api/chat")'], [65, "async def chat_api("], [66, "    request: Request,"], [67, "    body: ChatRequest,", 1], [null], [122, '    return {"chat_id": chat_id, "answer": answer}', 1]]) },
+      { t: "템플릿 · HTML 화면 만들기", say: "<b>chat_page()</b>가 내 대화 목록을 <b>chat.html</b> 템플릿에 넘기면, Jinja2가 <code>{% for %}</code>로 말풍선을 만들어 HTML로 돌려줍니다.",
+        html: FLOW(["<code>GET /chat</code>", "DB에서 내 대화 조회", "chat.html에 채워 HTML 응답"]) +
+          '<div class="stk">' +
+          CODE("app/chat.py:57-61", [[57, "    chats = conn.execute("], [58, '        "SELECT question, answer, created_at FROM chats WHERE user_id = ? ORDER BY id",'], [59, '        (user["id"],),'], [60, "    ).fetchall()"], [61, '    return templates.TemplateResponse(request, "chat.html", {"user": user, "chats": chats})', 1]]) +
+          CODE("app/templates/chat.html:8-10", [[8, "  {% for chat in chats %}", 1], [9, '    <div class="msg user">{{ chat.question }}</div>', 1], [10, '    <div class="msg bot">{{ chat.answer }}</div>', 1]]) +
+          "</div>" },
+      { t: "프론트 연동 · 새로고침 없이", say: "<b>chat.js</b>가 페이지 이동을 막고 <code>fetch</code>로 API를 부른 뒤, 받은 answer를 말풍선에 넣습니다. 그래서 <b>새로고침 없이</b> 답이 나타납니다.",
+        html: FLOW(["전송 버튼", "<code>fetch</code>로 POST /api/chat", "answer를 말풍선에 표시"]) +
+          CODE("app/static/chat.js:17-18, 29-36", [[17, 'form.addEventListener("submit", async (event) => {'], [18, "  event.preventDefault(); // 페이지 새로고침 없이 처리", 1], [null], [29, '    const response = await fetch("/api/chat", {', 1], [30, '      method: "POST",'], [31, '      headers: { "Content-Type": "application/json" },'], [32, "      body: JSON.stringify({ message }),"], [33, "    });"], [34, "    const data = await response.json().catch(() => ({}));"], [35, "    if (response.ok) {"], [36, "      pending.textContent = data.answer;", 1]]) },
     ],
   },
 ];
