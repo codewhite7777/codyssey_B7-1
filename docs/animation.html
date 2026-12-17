@@ -10,12 +10,12 @@
   :root { --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb; --on: #2563eb; --onbg: #eff6ff; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: var(--ink); background: #ffffff; }
-  .wrap { max-width: 920px; margin: 0 auto; padding: 24px 20px 110px; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 20px 20px 84px; }
 
   /* 위쪽: 전체 흐름 목차 */
-  .rail { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 28px; }
-  .grp { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
-  .grp h3 { margin: 0 0 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .rail { display: grid; gap: 6px; margin-bottom: 20px; width: min(1160px, calc(100vw - 40px)); position: relative; left: 50%; transform: translateX(-50%); }
+  .grp { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 7px 12px; }
+  .grp h3 { margin: 0; flex: none; width: 72px; font-size: 13px; color: var(--muted); font-weight: 600; }
   .grp ol { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px; }
   .grp li { font-size: 12.5px; padding: 3px 9px; border-radius: 999px; color: #9ca3af; background: #f3f4f6; cursor: pointer; }
   .grp li.done { color: var(--ink); }
@@ -245,7 +245,7 @@
   <div class="rail" id="rail"></div>
   <div id="scene" class="scene"></div>
 </div>
-<nav><div class="in">
+<nav id="nav"><div class="in">
   <button id="prev">← 이전</button>
   <button id="next" class="next">다음 →</button>
   <span class="count" id="count"></span>
@@ -800,15 +800,20 @@ function drawRail() {
   });
 }
 
+function body(i, k) {
+  const sc = SCENES[i];
+  return '<div class="part">' + FLAT[i].part + "</div><h2>" + sc.t + "</h2>" + (sc.say ? '<p class="say">' + sc.say + "</p>" : "") +
+    (sc.arch ? drawArch(sc.arch, k) : sc.pages ? drawPages(sc.pages, k) : sc.vis) + (sc.tell ? '<div class="tell"><i>평가 때 한 줄</i>' + sc.tell + "</div>" : "");
+}
 function render(i, k = 0) {
   idx = Math.max(0, Math.min(SCENES.length - 1, i));
   const sc = SCENES[idx], n = (sc.arch || sc.pages || [0]).length;
   sub = Math.max(0, Math.min(n - 1, k < 0 ? n - 1 : k));
   const el = $("scene");
   if (k === 0 || k < 0) { el.classList.remove("scene"); void el.offsetWidth; el.classList.add("scene"); }
-  el.innerHTML = '<div class="part">' + FLAT[idx].part + "</div><h2>" + sc.t + "</h2>" + (sc.say ? '<p class="say">' + sc.say + "</p>" : "") +
-    (sc.arch ? drawArch(sc.arch, sub) : sc.pages ? drawPages(sc.pages, sub) : sc.vis) + (sc.tell ? '<div class="tell"><i>평가 때 한 줄</i>' + sc.tell + "</div>" : "");
+  el.innerHTML = body(idx, sub);
   drawRail();
+  fit();
   $("count").textContent = (idx + 1) + " / " + FLAT.length;
   $("prev").disabled = idx === 0 && sub === 0;
   $("next").disabled = idx === SCENES.length - 1 && sub === n - 1;
@@ -817,6 +822,25 @@ function render(i, k = 0) {
 // 다음: 장면 안 단계가 남았으면 단계를, 아니면 다음 장면으로. 이전은 반대.
 function next() { const n = (SCENES[idx].arch || SCENES[idx].pages || [0]).length; if (sub < n - 1) render(idx, sub + 1); else if (idx < SCENES.length - 1) render(idx + 1); }
 function prev() { if (sub > 0) render(idx, sub - 1); else if (idx > 0) render(idx - 1, -1); }
+// 화면 맞춤: 장면이 화면 높이보다 크면 스크롤 대신 장면 전체를 줄여서 한 화면에 담는다. (좁은 화면은 스크롤)
+function fit() {
+  const el = $("scene");
+  el.style.zoom = el.style.width = el.style.margin = "";
+  if (innerWidth <= 680) return;
+  const avail = innerHeight - $("nav").offsetHeight - el.offsetTop - 20;
+  // 한 장면 안에서 쪽마다 크기가 달라지면 화면이 흔들리므로, 가장 긴 쪽에 맞춘 한 비율을 쓴다.
+  const cur = el.innerHTML, n = (SCENES[idx].arch || SCENES[idx].pages || [0]).length, w = el.clientWidth;
+  let h = el.scrollHeight;
+  for (let k = 0; k < n; k++) if (k !== sub) { el.innerHTML = body(idx, k); h = Math.max(h, el.scrollHeight); }
+  if (n > 1) el.innerHTML = cur;
+  if (h <= avail) return;
+  // 폭도 같은 비율로 줄여 가운데 둔다. 글이 다시 줄바꿈되지 않아 그대로 작아진다.
+  el.style.width = w + "px";
+  el.style.margin = "0 auto";
+  el.style.zoom = Math.max(0.6, Math.floor(avail / h * 1000) / 1000);
+}
+window.addEventListener("resize", fit);
+document.addEventListener("load", (e) => { if (e.target.tagName === "IMG") fit(); }, true);
 const fromHash = () => { const m = /^#step-(\d+)$/.exec(location.hash); return m ? +m[1] - 1 : 0; };
 $("prev").onclick = prev;
 $("next").onclick = next;
