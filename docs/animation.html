@@ -111,6 +111,30 @@
   .api.rows td:nth-child(3) { font-family: inherit; }
   .api.rows tr.in { animation: pop .4s ease var(--d) both; }
 
+  /* 배포/실행 */
+  .stp { margin: 0; padding: 0; list-style: none; counter-reset: st; display: grid; gap: 10px; }
+  .stp li { position: relative; counter-increment: st; border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px 14px 62px; animation: pop .4s ease var(--d) both; }
+  .stp li::before { content: counter(st); position: absolute; left: 18px; top: 14px; width: 28px; height: 28px; border-radius: 50%; background: #f3f4f6; color: var(--ink); font-weight: 700; font-size: 14px; display: grid; place-items: center; }
+  .stp li.end { border-color: var(--on); background: var(--onbg); }
+  .stp li.end::before { background: var(--on); color: #fff; }
+  .stp h5 { margin: 3px 0 6px; font-size: 16px; }
+  .stp code { display: inline-block; font: 14.5px ui-monospace, Menlo, Consolas, monospace; background: #f3f4f6; border-radius: 6px; padding: 4px 8px; word-break: break-all; }
+  .stp li.end code { background: #fff; }
+  .stp p { margin: 6px 0 0; font-size: 15px; color: #374151; }
+  .envf { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .envf h5 { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+  .envf pre { margin: 0; font: 14.5px/1.7 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+  .envf em { font-style: normal; color: var(--muted); background: #f3f4f6; border-radius: 4px; padding: 0 4px; }
+  .envf mark { background: var(--onbg); color: var(--on); font-weight: 700; border-radius: 4px; padding: 0 2px; }
+  .api.ev td { font-size: 15px; }
+  .api.ev td:first-child { font: 13.5px ui-monospace, Menlo, Consolas, monospace; }
+  .api.ev td:nth-child(2), .api.ev tr.hl td:nth-child(2) { font-family: inherit; font-size: 15px; color: inherit; }
+  .api.ev tr.hl td:first-child { color: var(--on); font-weight: 700; }
+  .cases { display: grid; gap: 10px; }
+  .cases div { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; animation: pop .4s ease var(--d) both; }
+  .cases b { display: block; font-size: 16px; margin-bottom: 4px; }
+  .cases span { font-size: 14.5px; color: #374151; }
+
   /* 평가 때 한 줄 */
   .tell { margin-top: 22px; border-left: 4px solid var(--on); background: var(--onbg); padding: 12px 16px; border-radius: 0 10px 10px 0; font-size: 16.5px; line-height: 1.6; word-break: keep-all; }
   .tell i { font-style: normal; color: var(--on); font-weight: 700; margin-right: 8px; font-size: 13px; }
@@ -315,6 +339,58 @@ Cookie: session=… (로그인 정보)</pre></div>
             <tr class="hl in" style="--d:.2s"><td>1</td><td>1</td><td>FastAPI가 뭐야?</td></tr>
             <tr class="in" style="--d:.7s"><td>2</td><td>2</td><td>SQLite 장점은?</td></tr>
             <tr class="hl in" style="--d:1.2s"><td>3</td><td>1</td><td>방금 뭘 물어봤지?</td></tr></table>
+        </div>` },
+    ],
+  },
+  {
+    t: "배포/실행",
+    pages: [
+      { t: "로컬에서 실행하기", say: "가상환경을 만들고, 패키지를 설치하고, <b>.env</b>에 키를 채운 뒤 uvicorn으로 실행합니다.",
+        html: `<ol class="stp">
+          <li style="--d:.1s"><h5>가상환경 만들기</h5><code>python3 -m venv venv && source venv/bin/activate</code></li>
+          <li style="--d:.5s"><h5>패키지 설치</h5><code>pip install -r requirements.txt</code></li>
+          <li style="--d:.9s"><h5>.env 만들고 키 채우기</h5><code>cp .env.example .env</code><p>GEMINI_API_KEY, SECRET_KEY 입력</p></li>
+          <li style="--d:1.3s" class="end"><h5>실행</h5><code>uvicorn app.main:app --reload</code><p>브라우저에서 http://127.0.0.1:8000 접속</p></li>
+        </ol>` },
+      { t: "환경 변수", say: "키와 설정은 코드에 쓰지 않고 <b>.env</b>에 둡니다. 필수 값은 <b>GEMINI_API_KEY</b>와 <b>SECRET_KEY</b> 두 개입니다.",
+        html: `<div class="two">
+          <div class="envf"><h5>.env (예시 · 실제 키는 넣지 않음)</h5><pre>GEMINI_API_KEY=<em>발급받은_키</em>
+GEMINI_MODEL=gemini-3.5-flash-lite
+SECRET_KEY=<em>긴_임의_문자열</em>
+AI_TIMEOUT_SECONDS=15
+DATABASE_PATH=chatbot.db</pre></div>
+          <table class="api ev"><tr><th>이름</th><th>뜻</th><th>없으면</th></tr>
+            <tr class="hl"><td>GEMINI_API_KEY</td><td>Gemini 키</td><td>채팅만 실패</td></tr>
+            <tr class="hl"><td>SECRET_KEY</td><td>세션 쿠키 서명</td><td>서버 시작 안 함</td></tr>
+            <tr><td>GEMINI_MODEL</td><td>모델 이름</td><td>기본값 사용</td></tr>
+            <tr><td>AI_TIMEOUT_SECONDS</td><td>AI 대기 한도</td><td>15초</td></tr>
+            <tr><td>DATABASE_PATH</td><td>DB 파일</td><td>chatbot.db</td></tr></table>
+        </div>` },
+      { t: "EC2에 배포하기", say: "EC2(Ubuntu)에 코드를 받고 <b>.env</b>를 만든 뒤, systemd 서비스로 등록해 실행합니다.",
+        html: `<ol class="stp">
+          <li style="--d:.1s"><h5>EC2 만들기</h5><p>Ubuntu 24.04 · 보안 그룹: 22번(내 IP만), 8000번(모두)</p></li>
+          <li style="--d:.5s"><h5>코드 받고 설치</h5><code>git clone … && python3 -m venv venv && venv/bin/pip install -r requirements.txt</code></li>
+          <li style="--d:.9s"><h5>.env 만들기</h5><code>cp .env.example .env && nano .env</code></li>
+          <li style="--d:1.3s"><h5>서비스 등록 · 실행</h5><code>sudo systemctl enable --now chatbot</code></li>
+          <li style="--d:1.7s" class="end"><h5>접속</h5><p>http://13.125.25.189:8000</p></li>
+        </ol>` },
+      { t: "꺼지지 않게 실행하기", say: "<b>systemd</b>가 챗봇을 대신 실행하고 지켜봅니다. SSH를 끊어도, 프로세스가 죽어도, 서버가 재부팅되어도 다시 켜집니다.",
+        html: `<div class="two">
+          <div class="envf"><h5>deploy/chatbot.service (핵심 줄)</h5><pre>[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/codyssey_B7-1
+ExecStart=…/venv/bin/uvicorn app.main:app
+          --host 0.0.0.0 --port 8000
+<mark>Restart=always</mark>
+<mark>RestartSec=3</mark>
+
+[Install]
+<mark>WantedBy=multi-user.target</mark></pre></div>
+          <div class="cases">
+            <div style="--d:.2s"><b>프로세스가 죽으면</b><span>Restart=always → 3초 뒤 다시 실행</span></div>
+            <div style="--d:.6s"><b>서버가 재부팅되면</b><span>WantedBy=multi-user.target → 부팅할 때 자동 시작</span></div>
+            <div style="--d:1s"><b>로그 보기</b><span>journalctl -u chatbot -f</span></div>
+          </div>
         </div>` },
     ],
   },
