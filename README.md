@@ -4,7 +4,7 @@ FastAPI, SQLite, Gemini API로 만든 웹 기반 AI 챗봇 서비스입니다. �
 
 - **서비스 URL:** http://13.125.25.189:8000
 - **GitHub:** https://github.com/codewhite7777/codyssey_B7-1
-- **작동 원리 애니메이션:** [바로 열기](https://codewhite7777.github.io/codyssey_B7-1/docs/animation.html) — 질문 한 번이 처리되는 흐름을 14장면으로, 장면마다 실제 코드와 함께 보여 줍니다. (파일: `docs/animation.html`)
+- **작동 원리 애니메이션:** [바로 열기](https://codewhite7777.github.io/codyssey_B7-1/docs/animation.html) — 과제 산출물 8개와 과제 목표 6개를 14장면으로, 다음을 누를 때마다 한 단계씩 실제 코드와 함께 보여 줍니다. (파일: `docs/animation.html`)
 - **평가 준비:** [바로 열기](https://codewhite7777.github.io/codyssey_B7-1/docs/evaluation.html) — 과제 기능 요구 순서대로 구현 방법, 근거 코드, 시연 방법, 예상 질문을 정리했습니다. (파일: `docs/evaluation.html`)
 
 ## 목차
@@ -535,6 +535,8 @@ sudo systemctl status chatbot      # active (running) 확인
 | #27 | `develop` → `main` | 릴리스 v7 |
 | #28 | `docs/evidence-captures` | EC2 실행 결과 캡처(show_tables, check_logs, 서버 로그) 추가 |
 | #29 | `develop` → `main` | 릴리스 v8 |
+| #30 | `docs/animation-v2` | 애니메이션을 과제 산출물·과제 목표 순서의 14장면으로 다시 구성, 평가 준비 페이지 장면 링크 갱신 |
+| #31 | `develop` → `main` | 릴리스 v9 |
 
 ## 팀 구성원 역할 및 개인별 작업 요약
 
@@ -565,5 +567,6 @@ sudo systemctl status chatbot      # active (running) 확인
 | 14 | GitHub Pages 공개, README 애니메이션 링크를 바로 열리는 주소로 변경 | #24 | 1 |
 | 15 | 작동 원리 애니메이션 단순화(장면별 실제 코드), 기능 요구 순서의 평가 준비 페이지 | #26 | 4 |
 | 16 | EC2에서 DB 확인 스크립트와 서버 로그를 실행한 결과 캡처를 문서에 첨부 | #28 | 1 |
+| 17 | 작동 원리 애니메이션을 과제 산출물 8개·과제 목표 6개 순서로 다시 구성 (장면별 승인 후 반영) | #30 | 23 |
 
 각 단계의 상세 변경 내용과 확인 결과는 해당 PR 본문에 기록했습니다.

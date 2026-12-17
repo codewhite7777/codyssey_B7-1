@@ -4,176 +4,825 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI 챗봇 작동 원리</title>
-<!-- 질문 한 번이 처리되는 흐름을 한 장면에 한 가지씩, 그 일을 하는 실제 코드와 함께 보여 줍니다. 파일 하나로 동작합니다.
+<!-- 과제 산출물 순서 → 과제 목표 순서로, 한 장면에 한 주제씩 보여 줍니다. 파일 하나로 동작합니다.
      주소 끝 #step-N 으로 N번째 장면에서 바로 엽니다. -->
 <style>
-  :root { --ink: #1f2328; --muted: #6b7280; --line: #d0d4da; --on: #2563eb; --onbg: #eef3ff; --err: #dc2626; }
+  :root { --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb; --on: #2563eb; --onbg: #eff6ff; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: var(--ink); background: #f7f7f8; }
-  .wrap { max-width: 880px; margin: 0 auto; padding: 28px 20px 120px; }
-  header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-  header h1 { margin: 0; font-size: 18px; color: var(--muted); font-weight: 600; }
-  .count { color: var(--muted); font-size: 15px; white-space: nowrap; }
-  .bar { height: 4px; background: #e5e7eb; border-radius: 2px; margin: 12px 0 32px; overflow: hidden; }
-  .bar i { display: block; height: 100%; background: var(--on); transition: width .3s; }
-  h2 { font-size: 28px; margin: 0 0 12px; line-height: 1.3; }
-  .say { font-size: 18px; line-height: 1.75; margin: 0 0 20px; word-break: keep-all; overflow-wrap: anywhere; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: var(--ink); background: #ffffff; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 24px 20px 110px; }
+
+  /* 위쪽: 전체 흐름 목차 */
+  .rail { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 28px; }
+  .grp { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .grp h3 { margin: 0 0 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .grp ol { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px; }
+  .grp li { font-size: 12.5px; padding: 3px 9px; border-radius: 999px; color: #9ca3af; background: #f3f4f6; cursor: pointer; }
+  .grp li.done { color: var(--ink); }
+  .grp li.cur { background: var(--on); color: #fff; }
+  .grp li.todo { cursor: default; }
+
+  /* 장면 */
+  .part { color: var(--on); font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  h2 { font-size: 30px; margin: 0 0 18px; line-height: 1.3; }
+  .say { font-size: 19px; line-height: 1.7; margin: 0 0 24px; word-break: keep-all; }
   .say b { color: var(--on); }
-  .say .e { color: var(--err); font-weight: 700; }
-  .top { display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
-  .top .say { margin: 0; }
-  svg { width: 100%; height: auto; display: block; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; }
-  .say code { font: 0.86em ui-monospace, Menlo, Consolas, monospace; background: #eceef1; padding: 1px 5px; border-radius: 4px; }
-  .code { margin-top: 22px; background: #1f2328; border-radius: 10px; overflow: hidden; }
-  .code .cap { color: #9ca3af; font: 13px ui-monospace, Menlo, Consolas, monospace; padding: 9px 16px; border-bottom: 1px solid #343a42; }
-  .code .body { overflow-x: auto; padding: 10px 0; }
-  .code .rows { display: inline-block; min-width: 100%; }
-  .code .ln { display: flex; font: 14px/1.65 ui-monospace, Menlo, Consolas, monospace; color: #d1d5db; white-space: pre; padding-right: 16px; }
-  .code .ln .no { flex: none; width: 44px; padding-right: 14px; text-align: right; color: #6b7280; user-select: none; }
-  .code .ln.key { background: rgba(37, 99, 235, .28); color: #fff; box-shadow: inset 3px 0 0 #60a5fa; }
-  .code .ln.gap { color: #6b7280; }
-  .log .lbl { color: #9ca3af; margin-right: 10px; font-size: 12px; }
-  .log { margin-top: 12px; background: #1f2328; color: #e5e7eb; font: 14px/1.6 ui-monospace, Menlo, Consolas, monospace; padding: 12px 16px; border-radius: 10px; overflow-wrap: anywhere; }
-  .log .lv { color: #7dd3fc; } .log .lv.w { color: #fbbf24; } .log .lv.er { color: #f87171; }
-  nav { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #e5e7eb; }
-  nav .in { max-width: 880px; margin: 0 auto; padding: 14px 20px; display: flex; gap: 10px; align-items: center; }
-  nav button { font: inherit; font-size: 16px; padding: 10px 20px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
-  nav button.next { background: var(--on); color: #fff; border-color: var(--on); }
-  nav button:disabled { opacity: .4; cursor: default; }
-  nav .hint { color: var(--muted); font-size: 13px; margin-left: auto; }
   .scene { animation: fade .25s ease; }
   @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-  /* 그림 */
-  .node rect { fill: #f3f4f6; stroke: var(--line); stroke-width: 2; }
-  .node text { fill: #9ca3af; }
-  .node.on rect { fill: var(--onbg); stroke: var(--on); }
-  .node.on text { fill: var(--ink); }
-  .node .t { font-size: 32px; font-weight: 700; }
-  .node .s { font-size: 22px; }
-  .base { stroke: #e5e7eb; stroke-width: 3; }
-  .edge line { stroke: var(--on); stroke-width: 4; stroke-dasharray: 8 6; animation: flow .8s linear infinite; }
-  .edge text { fill: var(--on); font-size: 26px; font-weight: 700; }
-  .edge.err line { stroke: var(--err); }
-  .edge.err text { fill: var(--err); }
-  @keyframes flow { to { stroke-dashoffset: -14; } }
-  @media (max-width: 600px) {
-    .wrap { padding: 18px 16px 110px; }
-    header h1 { font-size: 15px; }
-    h2 { font-size: 24px; } .say { font-size: 16px; }
-    .code .ln { font-size: 12.5px; } .code .ln .no { width: 36px; padding-right: 10px; }
-    .top { grid-template-columns: 1fr; gap: 16px; }
-    nav .hint { display: none; } nav button { padding: 10px 14px; }
-    nav .in { justify-content: space-between; }
 
+  /* 개요: 세 칸 (색은 파랑 하나 + 회색) */
+  .ov { display: grid; gap: 14px; }
+  .ov section { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px 24px; }
+  .ov h4 { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: var(--on); }
+  .ov p { margin: 0; font-size: 18px; line-height: 1.7; word-break: keep-all; }
+  .ov .who { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .ov .who li { display: grid; grid-template-columns: 140px 1fr; gap: 12px; font-size: 18px; line-height: 1.6; word-break: keep-all; }
+  .ov .who span { color: #374151; }
+  .ov .flow { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 30px; counter-reset: st; }
+  .ov .flow li { position: relative; background: #f3f4f6; border-radius: 10px; padding: 30px 10px 14px; text-align: center; font-size: 16px; line-height: 1.45; word-break: keep-all; counter-increment: st; }
+  .ov .flow li::before { content: counter(st); position: absolute; top: 8px; left: 0; right: 0; font-size: 12px; font-weight: 700; color: var(--on); }
+  .ov .flow li + li::after { content: "→"; position: absolute; left: -22px; top: 50%; transform: translateY(-50%); color: #9ca3af; font-size: 16px; }
+
+  /* 시스템 구조 그림 */
+  .arch { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+  .ec2 rect { fill: #f9fafb; stroke: #d1d5db; stroke-width: 1.5; stroke-dasharray: 6 5; }
+  .ec2 text { font-size: 15px; font-weight: 700; fill: var(--muted); }
+  .bx rect { fill: #fff; stroke: #d1d5db; stroke-width: 1.5; }
+  .bx text { text-anchor: middle; }
+  .bx .t { font-size: 17px; font-weight: 700; fill: var(--ink); }
+  .bx .s { font-size: 13px; fill: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .bx.on rect { fill: var(--onbg); stroke: var(--on); stroke-width: 2.5; }
+  .bx.on .t { fill: var(--on); }
+  .ln { fill: none; stroke: #c3c8d0; stroke-width: 2; }
+  .ln.dash { stroke-dasharray: 5 5; }
+  .ln.run { stroke: var(--on); stroke-width: 3; }
+  .tag rect { fill: var(--on); }
+  .tag text { fill: #fff; font-size: 14px; font-weight: 700; text-anchor: middle; }
+  .pop { animation: pop .45s ease; }
+  @keyframes pop { from { opacity: 0; } to { opacity: 1; } }
+  .cap { margin-top: 14px; border: 1px solid var(--line); border-radius: 14px; padding: 16px 22px; min-height: 130px; }
+  .cap .ph { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; color: var(--on); }
+  .cap .dots { display: flex; gap: 5px; }
+  .cap .dots i { width: 8px; height: 8px; border-radius: 50%; background: #e5e7eb; }
+  .cap .dots i.past { background: #93c5fd; }
+  .cap .dots i.cur { background: var(--on); }
+  .cap .dots i.gap { margin-left: 10px; }
+  .cap h3 { margin: 6px 0 6px; font-size: 21px; }
+  .cap p { margin: 0; font-size: 17px; line-height: 1.65; word-break: keep-all; }
+
+  /* API 명세 */
+  .pg { }
+  .api { width: 100%; border-collapse: collapse; font-size: 16px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .api th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; background: #f9fafb; padding: 10px 14px; }
+  .api td { padding: 11px 14px; border-top: 1px solid var(--line); word-break: keep-all; }
+  .api td:nth-child(2) { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; }
+  .api tr.hl td { background: var(--onbg); font-weight: 600; }
+  .api tr.hl td:nth-child(2) { color: var(--on); }
+  .api.err { margin-top: 14px; }
+  .api.err td:nth-child(2) { font-size: 14px; }
+  .rr { display: grid; grid-template-columns: 1fr 40px 1fr; align-items: start; }
+  .rr .arr { align-self: center; }
+  .rr .arr { text-align: center; font-size: 24px; color: var(--on); animation: pop .3s ease .4s both; }
+  .rr h5 { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+  .rr .req, .rr .res { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .rr .res { border-color: var(--on); background: var(--onbg); animation: pop .4s ease .7s both; }
+  .rr .res h5 { color: var(--on); }
+  .rr .res.bad { border-color: #d1d5db; background: #f9fafb; }
+  .rr .res.bad h5 { color: var(--ink); }
+  .rr pre { margin: 0; font: 14.5px/1.6 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: keep-all; }
+
+  /* DB 구조 */
+  .erd { display: grid; grid-template-columns: 1fr 170px 1fr; align-items: start; }
+  .erd .tb { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .erd h5 { margin: 0; padding: 12px 16px; font: 700 17px ui-monospace, Menlo, Consolas, monospace; background: #f9fafb; border-bottom: 1px solid var(--line); }
+  .erd h5 span { font: 13px -apple-system, sans-serif; color: var(--muted); margin-left: 6px; }
+  .erd .f { display: flex; justify-content: space-between; padding: 10px 16px; border-top: 1px solid #f3f4f6; font: 15.5px ui-monospace, Menlo, Consolas, monospace; }
+  .erd .f b { font-weight: 500; }
+  .erd .f i { font: 700 11.5px -apple-system, sans-serif; color: var(--muted); font-style: normal; }
+  .erd .f.pk, .erd .f.fk { background: var(--onbg); }
+  .erd .f.pk b, .erd .f.fk b, .erd .f.pk i, .erd .f.fk i { color: var(--on); font-weight: 700; }
+  .erd .rel { position: relative; }
+  .erd .rel svg { display: block; width: 100%; height: auto; }
+  .erd .rel text { font-size: 17px; font-weight: 800; fill: var(--on); }
+  .erd .rel small { display: block; text-align: center; font: 11.5px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .api.fd td:nth-child(2) { color: var(--muted); font-size: 13px; }
+  .api.rows td { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; }
+  .api.rows td:nth-child(3) { font-family: inherit; }
+  .api.rows tr.in { animation: pop .4s ease var(--d) both; }
+
+  /* 배포/실행 */
+  .stp { margin: 0; padding: 0; list-style: none; counter-reset: st; display: grid; gap: 10px; }
+  .stp li { position: relative; counter-increment: st; border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px 14px 62px; animation: pop .4s ease var(--d) both; }
+  .stp li::before { content: counter(st); position: absolute; left: 18px; top: 14px; width: 28px; height: 28px; border-radius: 50%; background: #f3f4f6; color: var(--ink); font-weight: 700; font-size: 14px; display: grid; place-items: center; }
+  .stp li.end { border-color: var(--on); background: var(--onbg); }
+  .stp li.end::before { background: var(--on); color: #fff; }
+  .stp h5 { margin: 3px 0 6px; font-size: 16px; }
+  .stp code { display: inline-block; font: 14.5px ui-monospace, Menlo, Consolas, monospace; background: #f3f4f6; border-radius: 6px; padding: 4px 8px; word-break: break-all; }
+  .stp li.end code { background: #fff; }
+  .stp p { margin: 6px 0 0; font-size: 15px; color: #374151; }
+  .envf { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .envf h5 { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+  .envf pre { margin: 0; font: 14.5px/1.7 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+  .envf em { font-style: normal; color: var(--muted); background: #f3f4f6; border-radius: 4px; padding: 0 4px; }
+  .envf mark { background: var(--onbg); color: var(--on); font-weight: 700; border-radius: 4px; padding: 0 2px; }
+  .api.ev td { font-size: 15px; }
+  .api.ev td:first-child { font: 13.5px ui-monospace, Menlo, Consolas, monospace; }
+  .api.ev td:nth-child(2), .api.ev tr.hl td:nth-child(2) { font-family: inherit; font-size: 15px; color: inherit; }
+  .api.ev tr.hl td:first-child { color: var(--on); font-weight: 700; }
+  .cases { display: grid; gap: 10px; }
+  .cases div { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; animation: pop .4s ease var(--d) both; }
+  .cases b { display: block; font-size: 16px; margin-bottom: 4px; }
+  .cases span { font-size: 14.5px; color: #374151; }
+
+  /* 팀 역할 */
+  .person { border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
+  .who1 { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  .who1 .av { width: 52px; height: 52px; border-radius: 50%; background: var(--on); color: #fff; font-size: 24px; font-weight: 700; display: grid; place-items: center; }
+  .who1 b { display: block; font-size: 20px; }
+  .who1 small { color: var(--muted); font-size: 14px; }
+  .roles { display: flex; flex-wrap: wrap; gap: 8px; }
+  .roles span { background: var(--onbg); color: var(--on); font-weight: 600; font-size: 15.5px; border-radius: 999px; padding: 8px 16px; animation: pop .4s ease var(--d) both; }
+  .tlw { border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px 22px 34px; }
+  .tl { margin: 0; padding: 0 0 0 22px; list-style: none; border-left: 2px solid var(--line); display: grid; gap: 14px; }
+  .tl li { position: relative; display: grid; grid-template-columns: 110px 1fr; column-gap: 14px; animation: pop .4s ease var(--d) both; }
+  .tl li::before { content: ""; position: absolute; left: -30px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--on); border: 2px solid #fff; }
+  .tl .pr { grid-row: span 2; font-size: 15px; font-weight: 700; color: var(--on); padding-top: 2px; }
+  .tl b { font-size: 17px; }
+  .tl p { margin: 2px 0 0; font-size: 15.5px; color: #374151; word-break: keep-all; }
+
+  /* 민감정보 관리 */
+  .envf .note { margin: 10px 0 0; font-size: 13.5px; color: var(--muted); }
+  .envf.sec { border-color: var(--on); background: var(--onbg); }
+  .envf.sec h5 { color: var(--on); }
+  .push { display: grid; grid-template-columns: 1fr 130px 1fr; align-items: center; gap: 10px; }
+  .push .col { border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 8px; align-self: stretch; align-content: start; }
+  .push h5 { margin: 0 0 4px; font-size: 13px; color: var(--muted); }
+  .push .fl { display: flex; justify-content: space-between; align-items: center; font: 14.5px ui-monospace, Menlo, Consolas, monospace; padding: 9px 12px; border-radius: 9px; background: #f3f4f6; animation: pop .35s ease var(--d) both; }
+  .push .fl small { font: 12.5px -apple-system, sans-serif; color: var(--muted); }
+  .push .fl.no { background: #fff; border: 1px dashed #d1d5db; color: var(--muted); text-decoration: line-through; }
+  .push .fl.in { background: var(--onbg); color: var(--on); font-weight: 600; }
+  .push .fl.gone { background: none; justify-content: center; color: var(--muted); font: 13.5px -apple-system, sans-serif; border: 1px dashed #d1d5db; }
+  .push .mid { text-align: center; }
+  .push .mid span { display: block; font: 700 14px ui-monospace, Menlo, Consolas, monospace; }
+  .push .mid b { display: block; font-size: 28px; color: var(--on); }
+  .push .mid small { font-size: 12.5px; color: var(--muted); }
+  .guard { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .guard div { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; animation: pop .4s ease var(--d) both; }
+  .guard b { font-size: 16.5px; }
+  .guard p { margin: 6px 0 0; font-size: 15px; line-height: 1.6; color: #374151; word-break: keep-all; }
+  .guard code { display: inline-block; margin-top: 8px; font: 13.5px ui-monospace, Menlo, Consolas, monospace; background: #f3f4f6; border-radius: 6px; padding: 3px 8px; }
+
+  /* DB 확인 가이드 */
+  .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .ways div { border: 1px solid var(--line); border-radius: 14px; padding: 18px; animation: pop .4s ease var(--d) both; }
+  .ways i { font-style: normal; font-size: 12.5px; font-weight: 700; border-radius: 999px; padding: 3px 10px; }
+  .ways .on { border-color: var(--on); background: var(--onbg); }
+  .ways .on i { background: var(--on); color: #fff; }
+  .ways .off { color: var(--muted); }
+  .ways .off i { background: #f3f4f6; }
+  .ways b { display: block; font-size: 17px; margin: 12px 0 6px; word-break: keep-all; }
+  .ways p { margin: 0; font: 13.5px/1.6 ui-monospace, Menlo, Consolas, monospace; color: #374151; word-break: break-all; }
+  .brw { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .brw .bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; background: #f3f4f6; }
+  .brw .bar span { width: 10px; height: 10px; border-radius: 50%; background: #d1d5db; }
+  .brw .bar code { margin-left: 10px; flex: 1; background: #fff; border-radius: 8px; padding: 6px 12px; font: 14px ui-monospace, Menlo, Consolas, monospace; color: var(--on); }
+  .brw pre { margin: 0; padding: 16px 18px; font: 14px/1.7 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+  .in { animation: pop .4s ease var(--d) both; }
+  .sql .cmd { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .sql .cmd span { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .sql .cmd code { font: 14.5px ui-monospace, Menlo, Consolas, monospace; color: var(--on); }
+  .sql .q2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+  .sql .q2 div { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .sql .q2 b { font-size: 15.5px; }
+  .sql .q2 p { margin: 4px 0 0; font-size: 14px; color: #374151; word-break: keep-all; }
+  .sql .cap-img { display: block; width: 100%; border-radius: 10px; border: 1px solid var(--line); }
+  .sql .more { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); }
+  .sql .more a { color: var(--on); }
+
+  /* 과제 목표: 흐름 한 줄 + 실제 코드 */
+  .fl3 { display: flex; align-items: stretch; gap: 10px; margin-bottom: 14px; }
+  .fl3 span { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; border: 1px solid var(--line); border-radius: 12px; padding: 14px 12px; font-size: 15.5px; font-weight: 600; word-break: keep-all; animation: pop .4s ease var(--d) both; }
+  .fl3 span.last { border-color: var(--on); background: var(--onbg); color: var(--on); }
+  .fl3 b { align-self: center; color: var(--on); font-size: 20px; animation: pop .3s ease var(--d) both; }
+  .fl3 code, .say code, .cap code { font: 0.9em ui-monospace, Menlo, Consolas, monospace; background: #f3f4f6; border-radius: 5px; padding: 1px 5px; }
+  .fl3 .last code { background: #fff; }
+  .src { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .src .lb { font: 12.5px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); padding: 8px 14px; background: #f9fafb; border-bottom: 1px solid var(--line); }
+  .src pre { margin: 0; padding: 8px 0; overflow-x: auto; font: 14px/1.7 ui-monospace, Menlo, Consolas, monospace; }
+  .src .ln { display: block; padding-right: 14px; white-space: pre; }
+  .src .ln i { display: inline-block; width: 40px; padding-right: 12px; text-align: right; color: #9ca3af; font-style: normal; user-select: none; }
+  .src .ln.key { background: var(--onbg); box-shadow: inset 3px 0 0 var(--on); }
+  .src .ln.gap { color: #9ca3af; }
+  .stk { display: grid; gap: 10px; }
+
+  /* 평가 때 한 줄 */
+  .tell { margin-top: 22px; border-left: 4px solid var(--on); background: var(--onbg); padding: 12px 16px; border-radius: 0 10px 10px 0; font-size: 16.5px; line-height: 1.6; word-break: keep-all; }
+  .tell i { font-style: normal; color: var(--on); font-weight: 700; margin-right: 8px; font-size: 13px; }
+
+  nav { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); }
+  nav .in { max-width: 920px; margin: 0 auto; padding: 14px 20px; display: flex; gap: 10px; align-items: center; }
+  nav button { font: inherit; font-size: 16px; padding: 10px 20px; border-radius: 8px; border: 1px solid #d0d4da; background: #fff; color: var(--ink); cursor: pointer; }
+  nav button.next { background: var(--on); color: #fff; border-color: var(--on); }
+  nav button:disabled { opacity: .4; cursor: default; }
+  nav .count { margin-left: auto; color: var(--muted); font-size: 14px; }
+
+  @media (max-width: 680px) {
+    .rail { grid-template-columns: 1fr; }
+    h2 { font-size: 25px; } .say { font-size: 17px; }
+    .ov .who li { grid-template-columns: 1fr; gap: 0; }
+    .erd, .two { grid-template-columns: 1fr; gap: 10px; } .erd .rel { display: none; }
+    .ways, .sql .q2 { grid-template-columns: 1fr; }
+    .fl3 { flex-direction: column; } .fl3 b { transform: rotate(90deg); }
+    .push, .guard { grid-template-columns: 1fr; } .push .mid b { transform: rotate(90deg); }
+    .rr { grid-template-columns: 1fr; gap: 6px; } .rr .arr { transform: rotate(90deg); }
+    .ov .flow { grid-template-columns: 1fr; gap: 8px; } .ov .flow li + li::after { display: none; }
   }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><h1>AI 챗봇 작동 원리 · 질문 한 번이 처리되는 길</h1><span class="count" id="count"></span></header>
-  <div class="bar"><i id="bar"></i></div>
+  <div class="rail" id="rail"></div>
   <div id="scene" class="scene"></div>
 </div>
 <nav><div class="in">
   <button id="prev">← 이전</button>
   <button id="next" class="next">다음 →</button>
-  <span class="hint">키보드 ← → 로도 넘길 수 있어요</span>
+  <span class="count" id="count"></span>
 </div></nav>
 
 <script>
-// ---------- 장면: 제목, 설명(어느 코드가 무엇을 하는지), 그림(켜진 상자와 화살표), 실제 코드, 로그 한 줄 ----------
-// 상자: b 브라우저, s 서버, g Gemini, d DB    화살표: [출발, 도착, 글자, 오류면 1]
-const SCENES = [
-  {"t": "전체 그림", "on": "bsgd", "edges": [], "say": "uvicorn이 실행한 FastAPI 앱(<code>app/main.py</code>)은 <b>auth.router</b>(회원가입·로그인)와 <b>chat.router</b>(채팅)를 등록합니다. 브라우저는 이 서버하고만 통신하고, Gemini와 DB에는 서버 코드만 접근합니다.", "code": {"label": "app/main.py:47-53", "lines": [[47, "# 세션 쿠키: 로그인한 사용자의 user_id 를 SECRET_KEY 로 서명해서 브라우저에 저장한다.", 0], [48, "app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY)", 0], [49, "", 0], [50, "# 회원가입 / 로그인 / 로그아웃 라우트", 0], [51, "app.include_router(auth.router)", 1], [52, "# 채팅 화면 / 채팅 API 라우트", 0], [53, "app.include_router(chat.router)", 1]]}},
-  {"t": "로그인", "on": "bsd", "edges": [["b", "s", "아이디 · 비밀번호"], ["s", "d", "해시 조회"]], "say": "<code>login()</code>이 username으로 users 행을 찾고, <code>verify_password()</code>가 입력한 비밀번호를 저장된 salt로 다시 해시해 저장값과 비교합니다. 행이 없거나 해시가 다르면 401과 로그인 화면을 돌려주고, 같으면 <b>request.session[\"user_id\"]</b>에 번호를 넣은 뒤 303으로 /chat에 보냅니다. SessionMiddleware가 이 값을 SECRET_KEY로 서명한 쿠키로 브라우저에 저장합니다.", "code": {"label": "app/auth.py:109-121", "lines": [[109, "    row = conn.execute(", 0], [110, "        \"SELECT id, password_hash FROM users WHERE username = ?\", (username.strip(),)", 0], [111, "    ).fetchone()", 0], [112, "    if row is None or not verify_password(password, row[\"password_hash\"]):", 1], [113, "        # 아이디가 없는지, 비밀번호가 틀렸는지 구분하지 않는다(계정 존재 여부 노출 방지).", 0], [114, "        return templates.TemplateResponse(", 0], [115, "            request, \"login.html\",", 0], [116, "            {\"user\": None, \"error\": \"아이디 또는 비밀번호가 올바르지 않습니다.\", \"username\": username},", 0], [117, "            status_code=401,", 0], [118, "        )", 0], [119, "", 0], [120, "    request.session[\"user_id\"] = row[\"id\"]", 1], [121, "    return RedirectResponse(\"/chat\", status_code=303)", 0]]}},
-  {"t": "질문 보내기", "on": "bs", "edges": [["b", "s", "질문 + 쿠키"]], "say": "<code>chat.js</code>의 submit 처리 함수가 <code>preventDefault()</code>로 페이지 이동을 막고, <code>fetch()</code>로 <code>{\"message\": 질문}</code>을 <b>POST /api/chat</b>에 보냅니다. 같은 사이트로 가는 요청이므로 브라우저가 세션 쿠키를 자동으로 붙이고, 서버의 <code>chat_api()</code>는 가장 먼저 request_received 로그를 남깁니다.", "log": ["I", "request_received user_id=1 path=/api/chat"], "code": {"label": "app/static/chat.js:17-18,29-33", "lines": [[17, "form.addEventListener(\"submit\", async (event) => {", 0], [18, "  event.preventDefault(); // 페이지 새로고침 없이 처리", 0], [null, "...", 0], [29, "    const response = await fetch(\"/api/chat\", {", 1], [30, "      method: \"POST\",", 0], [31, "      headers: { \"Content-Type\": \"application/json\" },", 0], [32, "      body: JSON.stringify({ message }),", 1], [33, "    });", 0]]}},
-  {"t": "로그인 확인", "on": "bs", "edges": [["s", "b", "401", 1]], "say": "<code>Depends(get_current_user)</code>가 쿠키의 user_id로 users 행을 찾아 <code>user</code>에 넣습니다. 쿠키가 없거나 서명이 맞지 않으면 세션이 비어 <code>user</code>가 None이 되고, 76행의 if가 <span class=\"e\">401 LOGIN_REQUIRED</span>를 return합니다. return에서 함수가 끝나므로 아래의 검사·호출·저장은 실행되지 않습니다.", "log": ["W", "auth_required path=/api/chat"], "code": {"label": "app/chat.py:68,72-78", "lines": [[68, "    user=Depends(get_current_user),", 0], [null, "...", 0], [72, "    user_id = user[\"id\"] if user else None", 0], [73, "    logger.info(\"request_received user_id=%s path=%s\", user_id, request.url.path)", 0], [74, "", 0], [75, "    # 1. 로그인 확인", 0], [76, "    if user is None:", 1], [77, "        logger.warning(\"auth_required path=%s\", request.url.path)", 0], [78, "        return error_response(\"LOGIN_REQUIRED\", \"로그인이 필요합니다.\", 401)", 1]]}},
-  {"t": "입력 검사", "on": "bs", "edges": [["s", "b", "400", 1]], "say": "<code>strip()</code>으로 앞뒤 공백을 지운 질문이 빈 문자열이면 <span class=\"e\">400 EMPTY_MESSAGE</span>, 1000자(<code>MESSAGE_MAX_LENGTH</code>)를 넘으면 <span class=\"e\">400 MESSAGE_TOO_LONG</span>을 return합니다. 이 경우 Gemini 호출과 DB 저장 코드까지 내려가지 않습니다.", "log": ["W", "input_invalid user_id=1 reason=empty"], "code": {"label": "app/chat.py:81-89", "lines": [[81, "    message = body.message.strip()", 0], [82, "    if not message:", 1], [83, "        logger.warning(\"input_invalid user_id=%s reason=empty\", user_id)", 0], [84, "        return error_response(\"EMPTY_MESSAGE\", \"질문을 입력해 주세요.\", 400)", 0], [85, "    if len(message) > MESSAGE_MAX_LENGTH:", 1], [86, "        logger.warning(\"input_invalid user_id=%s reason=too_long length=%d\", user_id, len(message))", 0], [87, "        return error_response(", 0], [88, "            \"MESSAGE_TOO_LONG\", f\"질문은 {MESSAGE_MAX_LENGTH}자 이하로 입력해 주세요.\", 400", 0], [89, "        )", 0]]}},
-  {"t": "이전 대화 꺼내기", "on": "sd", "edges": [["d", "s", "최근 5개"]], "say": "<code>get_recent_history()</code>가 chats 표에서 이 사용자의 행을 id 내림차순으로 <b>최대 5개</b>(<code>RECENT_CHAT_LIMIT</code>) 가져오고, <code>reversed()</code>로 오래된 순서로 뒤집습니다. Gemini는 이전 요청을 기억하지 않으므로, 이 목록을 매 요청에 함께 보냅니다.", "code": {"label": "app/chat.py:38-45", "lines": [[38, "def get_recent_history(conn: sqlite3.Connection, user_id: int) -> list[tuple[str, str]]:", 0], [39, "    \"\"\"해당 사용자의 최근 대화를 오래된 순서로 돌려준다.\"\"\"", 0], [40, "    rows = conn.execute(", 0], [41, "        \"SELECT question, answer FROM chats WHERE user_id = ? ORDER BY id DESC LIMIT ?\",", 1], [42, "        (user_id, RECENT_CHAT_LIMIT),", 0], [43, "    ).fetchall()", 0], [44, "    # 최신순으로 N개를 가져왔으므로, 대화 순서대로 뒤집는다.", 0], [45, "    return [(row[\"question\"], row[\"answer\"]) for row in reversed(rows)]", 1]]}},
-  {"t": "Gemini에 묻기", "on": "sg", "edges": [["s", "g", "이전 대화 + 질문"]], "say": "<code>ask_gemini()</code>가 <code>httpx.AsyncClient(timeout=AI_TIMEOUT_SECONDS)</code>로 Gemini에 POST합니다. API 키는 .env에서 읽은 <code>GEMINI_API_KEY</code>를 <b>x-goog-api-key 헤더</b>에 넣으므로 서버→Gemini 요청에만 실리고, 브라우저로 가는 응답에는 없습니다. 본문(<code>payload</code>)에는 <code>build_contents()</code>가 만든 이전 대화와 새 질문이 들어갑니다.", "log": ["I", "ai_call_start user_id=1 request_id=ab12cd34 history=5"], "code": {"label": "app/ai.py:44-55", "lines": [[44, "    payload = {", 0], [45, "        \"systemInstruction\": {\"parts\": [{\"text\": SYSTEM_INSTRUCTION}]},", 0], [46, "        \"contents\": build_contents(question, history),", 0], [47, "    }", 0], [48, "", 0], [49, "    try:", 0], [50, "        async with httpx.AsyncClient(timeout=AI_TIMEOUT_SECONDS) as client:", 1], [51, "            response = await client.post(", 0], [52, "                url,", 0], [53, "                headers={\"x-goog-api-key\": GEMINI_API_KEY},", 1], [54, "                json=payload,", 0], [55, "            )", 0]]}},
-  {"t": "답 받기", "on": "sg", "edges": [["g", "s", "답변"]], "say": "<code>raise_for_status()</code>는 Gemini가 4xx·5xx를 돌려주면 예외를 일으킵니다. 정상이면 응답 JSON의 <code>candidates[0].content.parts[0].text</code>를 꺼내 return하고, 빈 문자열이면 ValueError가 AI_BAD_RESPONSE(502)로 바뀝니다. <code>chat_api()</code>는 호출 전후 시각 차이를 latency_ms로 기록합니다.", "log": ["I", "ai_call_success request_id=ab12cd34 latency_ms=1240"], "code": {"label": "app/ai.py:56-61", "lines": [[56, "        response.raise_for_status()  # 4xx/5xx 응답이면 예외 발생", 1], [57, "        data = response.json()", 0], [58, "        answer = data[\"candidates\"][0][\"content\"][\"parts\"][0][\"text\"]", 1], [59, "        if not answer.strip():", 0], [60, "            raise ValueError(\"empty answer\")  # 빈 답은 저장하지 않고 AI_BAD_RESPONSE 로 처리", 0], [61, "        return answer", 0]]}},
-  {"t": "저장하기", "on": "sd", "edges": [["s", "d", "질문 + 답"]], "say": "<code>INSERT INTO chats (user_id, question, answer)</code>로 한 행을 넣고 <code>commit()</code>합니다. created_at은 표의 기본값 <code>datetime('now', 'localtime')</code>이 채웁니다. <code>sqlite3.Error</code>가 나면 <code>rollback()</code> 후 db_save_fail 로그만 남기고, chat_id를 None으로 둔 채 받은 답은 그대로 돌려줍니다.", "log": ["I", "db_save_success user_id=1 chat_id=7"], "code": {"label": "app/chat.py:109-120", "lines": [[109, "    chat_id = None", 0], [110, "    try:", 0], [111, "        cur = conn.execute(", 1], [112, "            \"INSERT INTO chats (user_id, question, answer) VALUES (?, ?, ?)\",", 0], [113, "            (user_id, message, answer),", 0], [114, "        )", 0], [115, "        conn.commit()", 0], [116, "        chat_id = cur.lastrowid", 0], [117, "        logger.info(\"db_save_success user_id=%s chat_id=%s\", user_id, chat_id)", 1], [118, "    except sqlite3.Error as e:", 0], [119, "        conn.rollback()", 0], [120, "        logger.error(\"db_save_fail user_id=%s request_id=%s error=%s\", user_id, request_id, e)", 0]]}},
-  {"t": "화면에 보여 주기", "on": "bs", "edges": [["s", "b", "답변 (JSON)"]], "say": "<code>chat_api()</code>가 <code>{\"chat_id\": 7, \"answer\": \"...\"}</code>를 200으로 돌려주면, <code>chat.js</code>가 \"답변을 생성하고 있어요...\" 말풍선의 <code>textContent</code>를 답으로 바꿉니다. 4xx·5xx 응답이면 같은 말풍선을 \"안내 문구 (error: 코드)\"로 바꿉니다. textContent는 글자를 그대로 넣으므로 답 속 HTML 태그는 실행되지 않습니다.", "code": {"label": "app/static/chat.js:34-40", "lines": [[34, "    const data = await response.json().catch(() => ({}));", 0], [35, "    if (response.ok) {", 0], [36, "      pending.textContent = data.answer;", 1], [37, "    } else {", 0], [38, "      pending.textContent = `${data.message || \"오류가 발생했습니다.\"} (error: ${data.error || response.status})`;", 1], [39, "      pending.classList.add(\"error\");", 0], [40, "    }", 0]]}},
-  {"t": "이어서 묻기", "on": "sgd", "edges": [["d", "s", "이전 대화"], ["s", "g", "이전 대화 + 질문"]], "say": "<code>build_contents()</code>는 이전 대화를 <b>user(질문) · model(답)</b> 순서로 번갈아 넣고, 마지막에 새 질문을 user로 붙입니다. 그래서 \"내가 방금 뭘 물어봤지?\"를 보낼 때 직전 질문이 목록 안에 들어 있고, Gemini는 그 목록을 읽고 답합니다.", "log": ["I", "ai_call_start user_id=1 request_id=9f3e21aa history=1"], "code": {"label": "app/ai.py:33-38", "lines": [[33, "    contents = []", 0], [34, "    for past_question, past_answer in history:", 0], [35, "        contents.append({\"role\": \"user\", \"parts\": [{\"text\": past_question}]})", 1], [36, "        contents.append({\"role\": \"model\", \"parts\": [{\"text\": past_answer}]})", 1], [37, "    contents.append({\"role\": \"user\", \"parts\": [{\"text\": question}]})", 1], [38, "    return contents", 0]]}},
-  {"t": "실패해도 멈추지 않기", "on": "bsg", "edges": [["g", "s", "15초 초과", 1], ["s", "b", "504", 1]], "say": "timeout=15는 전체 시간이 아니라 <b>연결 · 전송 · 응답 읽기 각 단계의 대기 한도</b>이고, 한 단계라도 15초를 넘기면 httpx가 <code>TimeoutException</code>을 일으켜 except 블록이 <span class=\"e\">AIError(\"AI_TIMEOUT\", 504)</span>로 바꿉니다. <code>chat_api()</code>의 <code>except AIError</code>가 이를 받아 ai_call_fail 로그를 남기고 504와 안내 문구를 return하므로 서버는 계속 실행됩니다. Gemini의 오류 응답은 AI_ERROR(502), 연결 실패는 AI_UNAVAILABLE(502)로 같은 길을 갑니다.", "log": ["E", "ai_call_fail request_id=ab12cd34 code=AI_TIMEOUT latency_ms=15003 detail=timeout after 15.0s"], "code": {"label": "app/ai.py:49-50,63-66", "lines": [[49, "    try:", 0], [50, "        async with httpx.AsyncClient(timeout=AI_TIMEOUT_SECONDS) as client:", 1], [null, "...", 0], [63, "    except httpx.TimeoutException:", 1], [64, "        raise AIError(", 0], [65, "            \"AI_TIMEOUT\", \"현재 응답이 지연되고 있어요. 잠시 후 다시 시도해 주세요.\", 504,", 1], [66, "            f\"timeout after {AI_TIMEOUT_SECONDS}s\",", 0]]}},
-  {"t": "기록 확인하기", "on": "bsd", "edges": [["b", "s", "/api/me/chats"], ["d", "s", "내 대화"]], "say": "<b>GET /api/me/chats</b>의 <code>my_chats_api()</code>는 로그인한 사용자의 id로 <code>WHERE user_id = ?</code>를 걸어 본인 대화만 최신순으로 limit개(기본 20, 1~100) 돌려줍니다. 서버에서는 <code>scripts/check_logs.sql</code>이 chats와 users를 JOIN해 전체 사용자의 최근 대화 20개를 보여 줍니다.", "log": ["I", "chat_history_viewed user_id=1 count=7"], "code": {"label": "app/chat.py:135-144", "lines": [[135, "    rows = conn.execute(", 0], [136, "        \"\"\"", 0], [137, "        SELECT id, question, answer, created_at", 0], [138, "        FROM chats", 0], [139, "        WHERE user_id = ?", 1], [140, "        ORDER BY id DESC", 0], [141, "        LIMIT ?", 0], [142, "        \"\"\",", 0], [143, "        (user[\"id\"], limit),", 1], [144, "    ).fetchall()", 0]]}},
-  {"t": "배포", "on": "bsgd", "edges": [], "ec2": true, "say": "EC2의 systemd가 <code>deploy/chatbot.service</code>대로 uvicorn을 <b>--host 0.0.0.0 --port 8000</b>으로 실행합니다. 0.0.0.0은 외부에서 오는 연결도 받는다는 뜻이고, 보안 그룹이 8000 포트를 열어 두어 <b>http://13.125.25.189:8000</b>으로 접속됩니다. <code>Restart=always</code>라서 프로세스가 종료되면 3초 뒤(<code>RestartSec=3</code>) 다시 실행됩니다.", "code": {"label": "deploy/chatbot.service:10-15", "lines": [[10, "[Service]", 0], [11, "User=ubuntu", 0], [12, "WorkingDirectory=/home/ubuntu/codyssey_B7-1", 0], [13, "ExecStart=/home/ubuntu/codyssey_B7-1/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000", 1], [14, "Restart=always", 1], [15, "RestartSec=3", 0]]}}
+// ---------- 전체 흐름: 과제 산출물 순서, 그다음 과제 목표 순서 ----------
+const PLAN = [
+  { part: "과제 산출물", items: ["프로젝트 개요", "시스템 구조", "API 명세", "DB 구조", "배포/실행", "팀 역할", "민감정보 관리", "DB 확인 가이드"] },
+  { part: "과제 목표", items: ["FastAPI 웹 구성", "인증과 접근 제어", "질문 → AI → 저장 → 응답", "사용자별 저장·조회", "실패·타임아웃 처리", "협업과 문서화"] },
 ];
 
-// ---------- 그림 ----------
-const POS = { b: [20, 70], s: [270, 70], g: [520, 70], d: [270, 240] }; // 상자 왼쪽 위
-const W = 160, H = 84;
-const NAME = { b: ["브라우저", "채팅 화면"], s: ["서버", "FastAPI"], g: ["Gemini", "AI API"], d: ["DB", "SQLite"] };
-const center = (k) => [POS[k][0] + W / 2, POS[k][1] + H / 2];
+// ---------- 장면 안에서 쓰는 조각: 흐름 한 줄, 실제 코드 ----------
+const escH = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// 흐름: 칸이 왼쪽부터 차례로 나타난다
+const FLOW = (items) => '<div class="fl3">' + items.map((t, i) => (i ? '<b style="--d:' + (i * 0.5 - 0.2) + 's">→</b>' : "") +
+  '<span style="--d:' + (i * 0.5) + 's"' + (i === items.length - 1 ? ' class="last"' : "") + ">" + t + "</span>").join("") + "</div>";
+// 코드: [줄 번호, 내용, 강조면 1], 줄 번호가 null이면 생략 표시. 저장소 파일에서 줄 번호 그대로 옮겼다.
+const CODE = (label, lines) => '<div class="src"><div class="lb">' + label + "</div><pre>" + lines.map(([n, t, k]) =>
+  n === null ? '<span class="ln gap"><i></i>⋮</span>' : '<span class="ln' + (k ? " key" : "") + '"><i>' + n + "</i>" + (escH(t) || " ") + "</span>").join("") + "</pre></div>";
 
-function edgeLine(a, z) {
-  // 두 상자를 잇는 화살표. 오가는 방향마다 칸을 나눠 겹치지 않게 한다.
-  const [ax, ay] = center(a), [zx, zy] = center(z);
-  if (ay === zy) { // 가로: 오른쪽으로 가면 위 칸, 왼쪽으로 가면 아래 칸
-    const right = ax < zx, lane = right ? -12 : 12;
-    const x1 = right ? ax + W / 2 : ax - W / 2, x2 = right ? zx - W / 2 - 2 : zx + W / 2 + 2;
-    // 글자는 상자 줄의 위(가는 길) 또는 아래(돌아오는 길)에 둔다
-    return { x1, y1: ay + lane, x2, y2: zy + lane, lx: (x1 + x2) / 2, ly: right ? ay - H / 2 - 16 : ay + H / 2 + 26, anchor: "middle" };
+// 터미널·화면 출력 예시: 줄 번호 없이, 강조할 줄은 [내용, 1]
+const OUT = (label, lines) => '<div class="src"><div class="lb">' + label + "</div><pre>" + lines.map(([t, k]) =>
+  '<span class="ln' + (k ? " key" : "") + '"><i></i>' + escH(t) + "</span>").join("") + "</pre></div>";
+
+// ---------- 장면: 제목, 한두 문장 설명, 그림(HTML), 평가 때 한 줄 ----------
+const SCENES = [
+  {
+    t: "프로젝트 개요",
+    vis: `
+      <div class="ov">
+        <section>
+          <h4>문제 정의</h4>
+          <p>궁금한 것을 AI에게 묻고 싶은 사람이, 따로 설치하거나 준비할 것 없이<br><b>웹 브라우저에서 바로 질문하고 답을 받을 수 있는 서비스</b>가 필요하다.</p>
+        </section>
+        <section>
+          <h4>타겟 사용자</h4>
+          <ul class="who">
+            <li><b>사용자</b><span>웹에서 AI에게 질문하고, 이어서 묻고 싶은 사람</span></li>
+            <li><b>운영자 · 평가자</b><span>누가 언제 무엇을 물었는지 확인해야 하는 사람</span></li>
+          </ul>
+        </section>
+        <section>
+          <h4>핵심 시나리오</h4>
+          <ol class="flow">
+            <li>회원가입 · 로그인</li><li>질문</li><li>답변 확인</li><li>이어서 질문</li><li>다시 로그인해도<br>이전 대화 유지</li>
+          </ol>
+        </section>
+      </div>`,
+  },
+  {
+    t: "시스템 구조",
+    arch: [
+      // 설정: 구성 요소를 하나씩 놓는다. show: 새로 놓는 상자, edges: 새로 잇는 선
+      { ph: "설정", t: "브라우저", show: ["browser"], edges: [],
+        say: "사용자가 보는 채팅 화면입니다. 브라우저는 FastAPI 서버하고만 통신합니다." },
+      { ph: "설정", t: "EC2 · main.py", show: ["ec2", "main"], edges: ["bm"],
+        say: "EC2 서버에서 uvicorn이 <b>main.py</b>의 FastAPI 앱을 8000번 포트로 실행합니다. main.py는 세션과 라우터를 연결하고, 시작할 때 DB 표를 준비합니다." },
+      { ph: "설정", t: "auth.py", show: ["auth"], edges: ["ma"],
+        say: "<b>회원가입 · 로그인 · 로그아웃</b>을 맡습니다. 비밀번호는 해시로 바꿔 저장하고, 로그인하면 세션에 user_id를 넣습니다." },
+      { ph: "설정", t: "chat.py", show: ["chat"], edges: ["mc"],
+        say: "<b>채팅 화면</b>, 질문 처리(POST /api/chat), 내 기록 조회(GET /api/me/chats)를 맡습니다." },
+      { ph: "설정", t: "ai.py · Gemini API", show: ["ai", "gemini"], edges: ["ca", "ag"],
+        say: "<b>ai.py</b>가 Gemini API에 질문을 보내고 답을 받습니다. 실패하면 원인별 오류 코드로 나눕니다." },
+      { ph: "설정", t: "db.py · chatbot.db", show: ["db", "file"], edges: ["cd", "df"],
+        say: "<b>db.py</b>가 SQLite 파일 chatbot.db에 연결합니다. 안에는 users(회원)와 chats(대화) 두 표가 있습니다." },
+      { ph: "설정", t: ".env · config.py", show: ["env"], edges: ["ea"],
+        say: "API 키와 SECRET_KEY 같은 설정은 <b>.env</b>에 두고, <b>config.py</b>가 읽어서 각 파일에 넘깁니다." },
+      // 처리: 질문 하나가 놓인 구조를 지나간다. trips: [지나가는 선(!는 반대 방향), 꼬리표 글자], on: 일하는 상자
+      { ph: "처리", t: "질문 보내기", trips: [[["bm", "mc"], "질문"]], on: ["browser", "main", "chat"],
+        say: "브라우저가 <b>POST /api/chat</b>로 질문을 보내면, main.py에 연결된 chat.py가 받습니다." },
+      { ph: "처리", t: "이전 대화 꺼내기", trips: [[["cd", "df"], "user_id로 조회"], [["!df", "!cd"], "최근 5개"]], on: ["chat", "db", "file"],
+        say: "chat.py가 db.py를 통해 이 사용자의 <b>최근 대화 5개</b>를 꺼냅니다." },
+      { ph: "처리", t: "Gemini에 묻기", trips: [[["ca", "ag"], "질문 + 이전 대화"], [["!ag", "!ca"], "답변"]], on: ["chat", "ai", "gemini"],
+        say: "chat.py가 이전 대화와 질문을 ai.py에 넘기고, ai.py가 <b>Gemini</b>에 보내 답을 받습니다." },
+      { ph: "처리", t: "저장하기", trips: [[["cd", "df"], "질문 + 답변"]], on: ["chat", "db", "file"],
+        say: "받은 질문과 답을 <b>chats 표</b>에 한 줄로 저장합니다." },
+      { ph: "처리", t: "답 보내기", trips: [[["!mc", "!bm"], "답변"]], on: ["chat", "main", "browser"],
+        say: "chat.py가 답을 JSON으로 돌려주고, 브라우저가 <b>새로고침 없이</b> 화면에 표시합니다." },
+    ],
+  },
+  {
+    t: "API 명세",
+    pages: [
+      { t: "API 목록", say: "화면을 돌려주는 주소 5개와, <b>JSON을 돌려주는 API 2개</b>가 있습니다.",
+        html: `<table class="api">
+          <tr><th>메서드</th><th>경로</th><th>로그인</th><th>돌려주는 것</th><th>하는 일</th></tr>
+          <tr><td>GET</td><td>/</td><td>불필요</td><td>화면</td><td>메인 페이지</td></tr>
+          <tr><td>GET · POST</td><td>/signup</td><td>불필요</td><td>화면</td><td>회원가입</td></tr>
+          <tr><td>GET · POST</td><td>/login</td><td>불필요</td><td>화면</td><td>로그인</td></tr>
+          <tr><td>POST</td><td>/logout</td><td>불필요</td><td>화면 이동</td><td>로그아웃</td></tr>
+          <tr><td>GET</td><td>/chat</td><td>필요</td><td>화면</td><td>채팅 화면</td></tr>
+          <tr class="hl"><td>POST</td><td>/api/chat</td><td>필요</td><td>JSON</td><td>질문 → AI 답변</td></tr>
+          <tr class="hl"><td>GET</td><td>/api/me/chats</td><td>필요</td><td>JSON</td><td>내 대화 기록</td></tr>
+        </table>` },
+      { t: "POST /api/chat · 성공", say: "질문을 JSON으로 보내면, 저장된 대화 번호(<b>chat_id</b>)와 AI 답변(<b>answer</b>)을 JSON으로 돌려줍니다.",
+        html: `<div class="rr">
+          <div class="req"><h5>요청</h5><pre>POST /api/chat
+Content-Type: application/json
+Cookie: session=… (로그인 정보)
+
+{ "message": "FastAPI가 뭐야?" }</pre></div>
+          <div class="arr">→</div>
+          <div class="res"><h5>응답 · 200</h5><pre>{
+  "chat_id": 12,
+  "answer": "FastAPI는 파이썬으로
+             웹 API를 만드는
+             프레임워크입니다. …"
+}</pre></div>
+        </div>` },
+      { t: "POST /api/chat · 실패", say: "실패하면 항상 같은 모양 <b>{ error, message }</b>로 돌려줍니다. 화면은 message를 보여 주고, error 코드로 원인을 구분합니다.",
+        html: `<div class="rr">
+          <div class="req"><h5>요청</h5><pre>POST /api/chat
+
+{ "message": "FastAPI가 뭐야?" }
+
+(AI가 15초 넘게 답이 없음)</pre></div>
+          <div class="arr">→</div>
+          <div class="res bad"><h5>응답 · 504</h5><pre>{
+  "error": "AI_TIMEOUT",
+  "message": "현재 응답이 지연되고
+              있어요. 잠시 후 다시
+              시도해 주세요."
+}</pre></div>
+        </div>
+        <table class="api err">
+          <tr><th>상태</th><th>error</th><th>언제</th></tr>
+          <tr><td>401</td><td>LOGIN_REQUIRED</td><td>로그인하지 않음</td></tr>
+          <tr><td>400</td><td>EMPTY_MESSAGE · MESSAGE_TOO_LONG</td><td>빈 질문 · 1000자 초과</td></tr>
+          <tr><td>422</td><td>INVALID_REQUEST</td><td>요청 형식이 틀림 (message 누락 등)</td></tr>
+          <tr class="hl"><td>504</td><td>AI_TIMEOUT</td><td>AI 응답이 15초 초과</td></tr>
+          <tr><td>502</td><td>AI_ERROR · AI_UNAVAILABLE · AI_BAD_RESPONSE</td><td>AI 오류 · 연결 실패 · 빈 답변</td></tr>
+        </table>` },
+      { t: "GET /api/me/chats", say: "로그인한 <b>본인의 대화만</b> 최신순으로 돌려줍니다. limit로 개수를 정합니다(기본 20, 최대 100).",
+        html: `<div class="rr">
+          <div class="req"><h5>요청</h5><pre>GET /api/me/chats?limit=2
+Cookie: session=… (로그인 정보)</pre></div>
+          <div class="arr">→</div>
+          <div class="res"><h5>응답 · 200</h5><pre>{
+  "user_id": 1,
+  "username": "alice",
+  "count": 2,
+  "chats": [
+    { "chat_id": 12,
+      "question": "방금 뭘 물어봤지?",
+      "answer": "FastAPI가 무엇인지 …",
+      "created_at": "2026-12-17 10:26:34" },
+    { "chat_id": 11,
+      "question": "FastAPI가 뭐야?", … }
+  ]
+}</pre></div>
+        </div>` },
+    ],
+  },
+  {
+    t: "DB 구조",
+    pages: [
+      { t: "ERD · 표 2개", say: "회원 한 명(<b>users</b>)이 대화 여러 개(<b>chats</b>)를 가집니다. chats의 <b>user_id</b>가 users의 <b>id</b>를 가리킵니다.",
+        html: `<div class="erd">
+          <div class="tb"><h5>users <span>회원</span></h5>
+            <div class="f pk"><b>id</b><i>PK</i></div><div class="f"><b>username</b><i>UNIQUE</i></div><div class="f"><b>password_hash</b></div><div class="f"><b>created_at</b></div></div>
+          <div class="rel"><svg viewBox="0 0 170 130"><polyline points="0,66 85,66 85,106 166,106" fill="none" stroke="#2563eb" stroke-width="2"/><text x="10" y="58">1</text><text x="150" y="98">N</text></svg><small>users.id ← chats.user_id</small></div>
+          <div class="tb"><h5>chats <span>대화</span></h5>
+            <div class="f"><b>id</b><i>PK</i></div><div class="f fk"><b>user_id</b><i>FK</i></div><div class="f"><b>question</b></div><div class="f"><b>answer</b></div><div class="f"><b>created_at</b></div></div>
+        </div>` },
+      { t: "필드 설명", say: "비밀번호는 원문 대신 <b>해시</b>로 저장하고, 시각은 저장할 때 <b>자동으로</b> 채워집니다.",
+        html: `<div class="two">
+          <table class="api fd"><tr><th colspan="3">users · 회원</th></tr>
+            <tr><td>id</td><td>INTEGER</td><td>회원 번호 (PK)</td></tr>
+            <tr><td>username</td><td>TEXT</td><td>아이디 (중복 불가)</td></tr>
+            <tr><td>password_hash</td><td>TEXT</td><td>비밀번호 해시</td></tr>
+            <tr><td>created_at</td><td>TEXT</td><td>가입 시각 (자동)</td></tr></table>
+          <table class="api fd"><tr><th colspan="3">chats · 대화</th></tr>
+            <tr><td>id</td><td>INTEGER</td><td>대화 번호 (PK)</td></tr>
+            <tr class="hl"><td>user_id</td><td>INTEGER</td><td>누가 물었나 (FK)</td></tr>
+            <tr><td>question</td><td>TEXT</td><td>질문</td></tr>
+            <tr><td>answer</td><td>TEXT</td><td>AI 답변</td></tr>
+            <tr><td>created_at</td><td>TEXT</td><td>저장 시각 (자동)</td></tr></table>
+        </div>` },
+      { t: "대화가 쌓이는 모습", say: "질문 한 번에 chats에 <b>한 줄</b>이 쌓입니다. <b>user_id</b>로 누구의 대화인지 구분합니다.",
+        html: `<div class="two">
+          <table class="api rows"><tr><th colspan="2">users</th></tr>
+            <tr><th>id</th><th>username</th></tr>
+            <tr class="hl"><td>1</td><td>alice</td></tr>
+            <tr><td>2</td><td>bob</td></tr></table>
+          <table class="api rows"><tr><th colspan="3">chats</th></tr>
+            <tr><th>id</th><th>user_id</th><th>question</th></tr>
+            <tr class="hl in" style="--d:.2s"><td>1</td><td>1</td><td>FastAPI가 뭐야?</td></tr>
+            <tr class="in" style="--d:.7s"><td>2</td><td>2</td><td>SQLite 장점은?</td></tr>
+            <tr class="hl in" style="--d:1.2s"><td>3</td><td>1</td><td>방금 뭘 물어봤지?</td></tr></table>
+        </div>` },
+    ],
+  },
+  {
+    t: "배포/실행",
+    pages: [
+      { t: "로컬에서 실행하기", say: "가상환경을 만들고, 패키지를 설치하고, <b>.env</b>에 키를 채운 뒤 uvicorn으로 실행합니다.",
+        html: `<ol class="stp">
+          <li style="--d:.1s"><h5>가상환경 만들기</h5><code>python3 -m venv venv && source venv/bin/activate</code></li>
+          <li style="--d:.5s"><h5>패키지 설치</h5><code>pip install -r requirements.txt</code></li>
+          <li style="--d:.9s"><h5>.env 만들고 키 채우기</h5><code>cp .env.example .env</code><p>GEMINI_API_KEY, SECRET_KEY 입력</p></li>
+          <li style="--d:1.3s" class="end"><h5>실행</h5><code>uvicorn app.main:app --reload</code><p>브라우저에서 http://127.0.0.1:8000 접속</p></li>
+        </ol>` },
+      { t: "환경 변수", say: "키와 설정은 코드에 쓰지 않고 <b>.env</b>에 둡니다. 필수 값은 <b>GEMINI_API_KEY</b>와 <b>SECRET_KEY</b> 두 개입니다.",
+        html: `<div class="two">
+          <div class="envf"><h5>.env (예시 · 실제 키는 넣지 않음)</h5><pre>GEMINI_API_KEY=<em>발급받은_키</em>
+GEMINI_MODEL=gemini-3.5-flash-lite
+SECRET_KEY=<em>긴_임의_문자열</em>
+AI_TIMEOUT_SECONDS=15
+DATABASE_PATH=chatbot.db</pre></div>
+          <table class="api ev"><tr><th>이름</th><th>뜻</th><th>없으면</th></tr>
+            <tr class="hl"><td>GEMINI_API_KEY</td><td>Gemini 키</td><td>채팅만 실패</td></tr>
+            <tr class="hl"><td>SECRET_KEY</td><td>세션 쿠키 서명</td><td>서버 시작 안 함</td></tr>
+            <tr><td>GEMINI_MODEL</td><td>모델 이름</td><td>기본값 사용</td></tr>
+            <tr><td>AI_TIMEOUT_SECONDS</td><td>AI 대기 한도</td><td>15초</td></tr>
+            <tr><td>DATABASE_PATH</td><td>DB 파일</td><td>chatbot.db</td></tr></table>
+        </div>` },
+      { t: "EC2에 배포하기", say: "EC2(Ubuntu)에 코드를 받고 <b>.env</b>를 만든 뒤, systemd 서비스로 등록해 실행합니다.",
+        html: `<ol class="stp">
+          <li style="--d:.1s"><h5>EC2 만들기</h5><p>Ubuntu 24.04 · 보안 그룹: 22번(내 IP만), 8000번(모두)</p></li>
+          <li style="--d:.5s"><h5>코드 받고 설치</h5><code>git clone … && python3 -m venv venv && venv/bin/pip install -r requirements.txt</code></li>
+          <li style="--d:.9s"><h5>.env 만들기</h5><code>cp .env.example .env && nano .env</code></li>
+          <li style="--d:1.3s"><h5>서비스 등록 · 실행</h5><code>sudo systemctl enable --now chatbot</code></li>
+          <li style="--d:1.7s" class="end"><h5>접속</h5><p>http://13.125.25.189:8000</p></li>
+        </ol>` },
+      { t: "꺼지지 않게 실행하기", say: "<b>systemd</b>가 챗봇을 대신 실행하고 지켜봅니다. SSH를 끊어도, 프로세스가 죽어도, 서버가 재부팅되어도 다시 켜집니다.",
+        html: `<div class="two">
+          <div class="envf"><h5>deploy/chatbot.service (핵심 줄)</h5><pre>[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/codyssey_B7-1
+ExecStart=…/venv/bin/uvicorn app.main:app
+          --host 0.0.0.0 --port 8000
+<mark>Restart=always</mark>
+<mark>RestartSec=3</mark>
+
+[Install]
+<mark>WantedBy=multi-user.target</mark></pre></div>
+          <div class="cases">
+            <div style="--d:.2s"><b>프로세스가 죽으면</b><span>Restart=always → 3초 뒤 다시 실행</span></div>
+            <div style="--d:.6s"><b>서버가 재부팅되면</b><span>WantedBy=multi-user.target → 부팅할 때 자동 시작</span></div>
+            <div style="--d:1s"><b>로그 보기</b><span>journalctl -u chatbot -f</span></div>
+          </div>
+        </div>` },
+    ],
+  },
+  {
+    t: "팀 역할",
+    pages: [
+      { t: "구성원 역할", say: "<b>1인</b> 프로젝트입니다. 기획부터 배포와 문서까지 모두 직접 맡았습니다.",
+        html: `<div class="person">
+          <div class="who1"><span class="av">c</span><div><b>codewhite7777</b><small>1인 · 전체 담당</small></div></div>
+          <div class="roles">
+            <span style="--d:.1s">기획</span><span style="--d:.25s">백엔드 (FastAPI)</span><span style="--d:.4s">화면 (템플릿 · JS)</span>
+            <span style="--d:.55s">DB 설계</span><span style="--d:.7s">AI 연동</span><span style="--d:.85s">배포 (EC2)</span><span style="--d:1s">문서화</span>
+          </div>
+        </div>` },
+      { t: "개인별 작업 요약", say: "기능 하나를 <b>브랜치 → PR → 머지</b> 단위로 쌓았습니다. 단계마다 PR 본문에 작업 내용과 확인 결과를 남겼습니다.",
+        html: `<div class="tlw"><ol class="tl">
+          <li style="--d:.1s"><span class="pr">#1 – #3</span><b>기반</b><p>저장소와 설정, FastAPI 앱, SQLite 표</p></li>
+          <li style="--d:.45s"><span class="pr">#4 – #6</span><b>핵심 기능</b><p>회원가입 · 로그인, Gemini 채팅, 최근 5개로 문맥 유지</p></li>
+          <li style="--d:.8s"><span class="pr">#7 – #8</span><b>운영</b><p>실패 · 타임아웃 처리와 로그, 내 기록 조회 API, 확인용 SQL</p></li>
+          <li style="--d:1.15s"><span class="pr">#9 – #12</span><b>배포 · 문서</b><p>EC2 systemd 배포, README 기술 문서</p></li>
+          <li style="--d:1.5s"><span class="pr">#14 – #28</span><b>점검 · 개선</b><p>예외 상황 점검과 버그 수정, 작동 원리 애니메이션, 평가 준비 페이지, EC2 실행 캡처</p></li>
+        </ol></div>` },
+    ],
+  },
+  {
+    t: "민감정보 관리",
+    pages: [
+      { t: ".env와 .env.example", say: "실제 키는 서버의 <b>.env</b>에만 둡니다. 저장소에는 이름만 적힌 <b>.env.example</b>을 올려, 실행하는 사람이 복사해서 채우게 합니다.",
+        html: `<div class="two">
+          <div class="envf"><h5>.env.example · GitHub에 올라감</h5><pre>GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.5-flash-lite
+SECRET_KEY=
+AI_TIMEOUT_SECONDS=15
+DATABASE_PATH=chatbot.db</pre><p class="note">키 자리는 비어 있음</p></div>
+          <div class="envf sec"><h5>.env · 서버에만 있음</h5><pre>GEMINI_API_KEY=<em>●●●●●●●●</em>
+GEMINI_MODEL=gemini-3.5-flash-lite
+SECRET_KEY=<em>●●●●●●●●</em>
+AI_TIMEOUT_SECONDS=15
+DATABASE_PATH=chatbot.db</pre><p class="note">cp .env.example .env 후 값 입력</p></div>
+        </div>` },
+      { t: ".gitignore", say: "<b>.gitignore</b>에 적힌 파일은 git push를 해도 GitHub에 올라가지 않습니다. 키(.env), 대화 데이터(*.db), 로그(*.log)를 막습니다.",
+        html: `<div class="push">
+          <div class="col"><h5>내 컴퓨터 · 서버</h5>
+            <div class="fl ok" style="--d:.1s">app/ · scripts/ · deploy/</div>
+            <div class="fl ok" style="--d:.3s">README.md</div>
+            <div class="fl ok" style="--d:.5s">.env.example</div>
+            <div class="fl no" style="--d:.7s">.env<small>키</small></div>
+            <div class="fl no" style="--d:.9s">chatbot.db<small>대화 데이터</small></div>
+            <div class="fl no" style="--d:1.1s">*.log<small>로그</small></div></div>
+          <div class="mid"><span>git push</span><b>→</b><small>.gitignore 검사</small></div>
+          <div class="col"><h5>GitHub 저장소</h5>
+            <div class="fl ok in" style="--d:1.4s">app/ · scripts/ · deploy/</div>
+            <div class="fl ok in" style="--d:1.6s">README.md</div>
+            <div class="fl ok in" style="--d:1.8s">.env.example</div>
+            <div class="fl gone" style="--d:2s">올라가지 않음</div></div>
+        </div>` },
+      { t: "키와 비밀번호 지키기", say: "키는 <b>서버 안에서만</b> 쓰이고, 비밀번호는 <b>해시</b>로만 저장됩니다.",
+        html: `<div class="guard">
+          <div style="--d:.1s"><b>Gemini API 키</b><p>서버가 Gemini를 부를 때 요청 헤더(x-goog-api-key)에만 넣습니다. 브라우저로 가는 응답에는 답변만 있습니다.</p></div>
+          <div style="--d:.4s"><b>SECRET_KEY</b><p>로그인 쿠키에 서명합니다. 쿠키를 조작하면 서명이 맞지 않아 로그인이 풀립니다. 값이 없으면 서버가 시작되지 않습니다.</p></div>
+          <div style="--d:.7s"><b>비밀번호</b><p>원문 대신 PBKDF2-SHA256 해시(사용자별 salt, 20만 회 반복)만 저장합니다.</p><code>salt$해시값 → 3f9a…$7c21…</code></div>
+          <div style="--d:1s"><b>오류 내용</b><p>사용자에게는 오류 코드와 안내 문구만 보내고, 자세한 원인은 서버 로그에만 남깁니다.</p></div>
+        </div>` },
+    ],
+  },
+  {
+    t: "DB 확인 가이드",
+    pages: [
+      { t: "세 가지 방법 중 제공한 것", say: "과제는 셋 중 <b>1개 이상</b>을 요구합니다. 이 프로젝트는 <b>로그 조회 API</b>와 <b>확인용 SQL · 스크립트 + 캡처</b> 두 가지를 제공합니다.",
+        html: `<div class="ways">
+          <div class="on" style="--d:.1s"><i>제공</i><b>로그 조회 API</b><p>GET /api/me/chats</p></div>
+          <div class="off" style="--d:.4s"><i>제공 안 함</i><b>관리자 확인 화면</b><p>—</p></div>
+          <div class="on" style="--d:.7s"><i>제공</i><b>확인용 SQL · 스크립트 + 캡처</b><p>scripts/check_logs.sql<br>scripts/check_logs.py<br>scripts/show_tables.py</p></div>
+        </div>` },
+      { t: "로그 조회 API", say: "로그인한 브라우저에서 주소창에 입력하면, <b>내 대화 기록</b>이 JSON으로 바로 보입니다. SSH 없이 평가 PC에서도 확인할 수 있습니다.",
+        html: `<div class="brw">
+          <div class="bar"><span></span><span></span><span></span><code>13.125.25.189:8000/api/me/chats?limit=2</code></div>
+          <pre class="in" style="--d:.5s">{
+  "user_id": 1, "username": "alice", "count": 2,
+  "chats": [
+    { "chat_id": 12, "question": "방금 뭘 물어봤지?", "created_at": "2026-12-17 10:26:34", … },
+    { "chat_id": 11, "question": "FastAPI가 뭐야?", "created_at": "2026-12-17 10:25:02", … }
+  ]
+}</pre>
+        </div>` },
+      { t: "확인용 SQL · 스크립트", say: "EC2에서 스크립트를 실행하면 <b>누가 언제 무엇을 물었는지</b>와 <b>사용자별 대화 수</b>가 나옵니다. 그림은 EC2에서 실제로 실행한 결과이고, 누르면 크게 열립니다.",
+        html: `<div class="sql">
+          <div class="cmd"><span>EC2에서 실행</span><code>venv/bin/python -m scripts.check_logs</code></div>
+          <div class="q2">
+            <div><b>① 최근 대화 20개</b><p>chats와 users를 JOIN → 대화 번호, 아이디, 시각, 질문, 답변</p></div>
+            <div><b>② 사용자별 대화 수</b><p>LEFT JOIN + GROUP BY → 아이디별 대화 수, 마지막 대화 시각</p></div>
+          </div>
+          <a href="images/check_logs.webp" target="_blank"><img class="cap-img in" style="--d:.4s" src="images/check_logs.webp" alt="EC2에서 check_logs 스크립트를 실행한 결과 캡처"></a>
+          <p class="more">표 구조 캡처: <a href="images/show_tables.png" target="_blank">show_tables.png</a> · 서버 로그 캡처: <a href="images/server_log.webp" target="_blank">server_log.webp</a></p>
+        </div>` },
+    ],
+  },
+  {
+    t: "FastAPI 웹 구성",
+    pages: [
+      { t: "라우팅 · 주소마다 함수 정하기", say: "주소와 메서드마다 실행할 함수를 정해 둡니다. <b>main.py</b>가 auth · chat 라우터를 앱에 연결해 두면, 요청이 올 때 맞는 함수가 실행됩니다.",
+        html: FLOW(["브라우저가 <code>GET /chat</code> 요청", "main.py에 연결된 chat 라우터", "<code>chat_page()</code> 실행"]) +
+          '<div class="stk">' +
+          CODE("app/main.py:50-53", [[50, "# 회원가입 / 로그인 / 로그아웃 라우트"], [51, "app.include_router(auth.router)", 1], [52, "# 채팅 화면 / 채팅 API 라우트"], [53, "app.include_router(chat.router)", 1]]) +
+          CODE("app/chat.py:48-49, 64-65", [[48, '@router.get("/chat", response_class=HTMLResponse)', 1], [49, "def chat_page("], [null], [64, '@router.post("/api/chat")', 1], [65, "async def chat_api("]]) +
+          "</div>" },
+      { t: "요청과 응답", say: "요청 본문 JSON은 <b>ChatRequest</b> 모양인지 자동으로 검사되어 body로 들어옵니다. 함수가 돌려준 <b>dict는 JSON 응답</b>이 됩니다. 모양이 틀리면 422로 거절합니다.",
+        html: FLOW(['<code>{"message": "…"}</code> 도착', "ChatRequest로 검사 · 변환", "dict를 돌려주면 JSON 응답"]) +
+          CODE("app/chat.py:34-35, 64-67, 122", [[34, "class ChatRequest(BaseModel):", 1], [35, "    message: str", 1], [null], [64, '@router.post("/api/chat")'], [65, "async def chat_api("], [66, "    request: Request,"], [67, "    body: ChatRequest,", 1], [null], [122, '    return {"chat_id": chat_id, "answer": answer}', 1]]) },
+      { t: "템플릿 · HTML 화면 만들기", say: "<b>chat_page()</b>가 내 대화 목록을 <b>chat.html</b> 템플릿에 넘기면, Jinja2가 <code>{% for %}</code>로 말풍선을 만들어 HTML로 돌려줍니다.",
+        html: FLOW(["<code>GET /chat</code>", "DB에서 내 대화 조회", "chat.html에 채워 HTML 응답"]) +
+          '<div class="stk">' +
+          CODE("app/chat.py:57-61", [[57, "    chats = conn.execute("], [58, '        "SELECT question, answer, created_at FROM chats WHERE user_id = ? ORDER BY id",'], [59, '        (user["id"],),'], [60, "    ).fetchall()"], [61, '    return templates.TemplateResponse(request, "chat.html", {"user": user, "chats": chats})', 1]]) +
+          CODE("app/templates/chat.html:8-10", [[8, "  {% for chat in chats %}", 1], [9, '    <div class="msg user">{{ chat.question }}</div>', 1], [10, '    <div class="msg bot">{{ chat.answer }}</div>', 1]]) +
+          "</div>" },
+      { t: "프론트 연동 · 새로고침 없이", say: "<b>chat.js</b>가 페이지 이동을 막고 <code>fetch</code>로 API를 부른 뒤, 받은 answer를 말풍선에 넣습니다. 그래서 <b>새로고침 없이</b> 답이 나타납니다.",
+        html: FLOW(["전송 버튼", "<code>fetch</code>로 POST /api/chat", "answer를 말풍선에 표시"]) +
+          CODE("app/static/chat.js:17-18, 29-36", [[17, 'form.addEventListener("submit", async (event) => {'], [18, "  event.preventDefault(); // 페이지 새로고침 없이 처리", 1], [null], [29, '    const response = await fetch("/api/chat", {', 1], [30, '      method: "POST",'], [31, '      headers: { "Content-Type": "application/json" },'], [32, "      body: JSON.stringify({ message }),"], [33, "    });"], [34, "    const data = await response.json().catch(() => ({}));"], [35, "    if (response.ok) {"], [36, "      pending.textContent = data.answer;", 1]]) },
+    ],
+  },
+  {
+    t: "인증과 접근 제어",
+    pages: [
+      { t: "왜 로그인이 필요한가", say: "대화 기록은 <b>사람마다 따로</b> 쌓여야 합니다. 그러려면 요청마다 <b>누가 보냈는지</b> 알아야 하고, 모르는 사람은 막아야 합니다.",
+        html: `<div class="cases">
+          <div style="--d:.1s"><b>저장할 때</b><span>질문과 답변을 누구의 대화로 남길지 정해야 합니다.</span></div>
+          <div style="--d:.4s"><b>보여줄 때</b><span>내 대화만 보이고, 남의 대화는 보이지 않아야 합니다.</span></div>
+          <div style="--d:.7s"><b>AI를 부를 때</b><span>로그인하지 않은 요청이 Gemini를 부르지 못하게 막아야 합니다.</span></div>
+        </div>` },
+      { t: "로그인 · 쿠키에 user_id 남기기", say: "비밀번호를 <b>같은 salt로 해시해 비교</b>하고, 맞으면 세션에 <b>user_id</b>를 넣습니다. 세션은 SECRET_KEY로 서명된 <b>쿠키</b>로 브라우저에 저장됩니다.",
+        html: FLOW(["아이디 · 비밀번호 입력", "해시로 비교", "쿠키에 <code>user_id</code> 저장"]) +
+          '<div class="stk">' +
+          CODE("app/auth.py:109-112, 120-121", [[109, "    row = conn.execute("], [110, '        "SELECT id, password_hash FROM users WHERE username = ?", (username.strip(),)'], [111, "    ).fetchone()"], [112, '    if row is None or not verify_password(password, row["password_hash"]):', 1], [null], [120, '    request.session["user_id"] = row["id"]', 1], [121, '    return RedirectResponse("/chat", status_code=303)']]) +
+          CODE("app/main.py:48", [[48, "app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY)", 1]]) +
+          "</div>" },
+      { t: "요청마다 누구인지 확인", say: "브라우저는 요청마다 쿠키를 함께 보냅니다. <b>get_current_user</b>가 쿠키에서 user_id를 꺼내 사용자를 찾고, 없으면 <b>None</b>을 돌려줍니다.",
+        html: FLOW(["요청과 함께 쿠키 도착", "<code>user_id</code> 꺼내기", "사용자 행 또는 None"]) +
+          CODE("app/auth.py:42-47", [[42, "def get_current_user(request: Request, conn: sqlite3.Connection = Depends(get_db)):"], [43, '    """세션에 user_id 가 있으면 해당 사용자 행을, 없으면 None 을 돌려준다."""'], [44, '    user_id = request.session.get("user_id")', 1], [45, "    if user_id is None:"], [46, "        return None", 1], [47, '    return conn.execute("SELECT id, username FROM users WHERE id = ?", (user_id,)).fetchone()', 1]]) },
+      { t: "막는 방식 · 화면은 이동, API는 401", say: "user가 None이면 막습니다. <b>화면</b>은 사람이 보므로 <b>로그인 페이지로 이동</b>시키고, <b>API</b>는 chat.js가 읽으므로 <b>401 JSON</b>으로 알립니다. AI 호출 전에 막으므로 Gemini는 불리지 않습니다.",
+        html: '<div class="stk">' +
+          FLOW(["<code>GET /chat</code> · 로그인 안 함", "user is None", "303 → /login 이동"]) +
+          CODE("app/chat.py:55-56", [[55, "    if user is None:"], [56, '        return RedirectResponse("/login", status_code=303)', 1]]) +
+          FLOW(["<code>POST /api/chat</code> · 로그인 안 함", "user is None", "401 LOGIN_REQUIRED"]) +
+          CODE("app/chat.py:76-78", [[76, "    if user is None:"], [77, '        logger.warning("auth_required path=%s", request.url.path)'], [78, '        return error_response("LOGIN_REQUIRED", "로그인이 필요합니다.", 401)', 1]]) +
+          "</div>" },
+    ],
+  },
+  {
+    t: "질문 → AI → 저장 → 응답",
+    pages: [
+      { t: "한 함수 안의 네 단계", say: "<b>chat_api()</b> 하나가 위에서 아래로 차례대로 처리합니다. 단계마다 <b>로그</b>를 남기고, 어느 단계에서든 문제가 생기면 그 자리에서 <b>오류 JSON</b>을 돌려주고 끝냅니다.",
+        html: FLOW(["질문 수신", "AI API 호출", "대화 로그 저장", "응답 반환"]) +
+          CODE("app/chat.py:75-122 (단계 주석만)", [[75, "    # 1. 로그인 확인", 1], [null], [80, "    # 2. 입력 검증", 1], [null], [91, "    # 3. AI 호출 (최근 대화를 함께 보내 문맥 유지)", 1], [null], [108, "    # 4. DB 저장 (실패해도 이미 받은 답변은 사용자에게 보여준다)", 1], [null], [122, '    return {"chat_id": chat_id, "answer": answer}', 1]]) },
+      { t: "① 질문 수신 · 입력 검증", say: "로그인을 확인한 뒤, 앞뒤 공백을 지운 질문이 <b>비었거나 1000자를 넘으면</b> 400으로 돌려보냅니다. AI를 부르기 전에 걸러서 쓸데없는 호출을 막습니다.",
+        html: FLOW(['<code>{"message": "…"}</code>', "공백 제거 후 검사", "통과하면 다음 단계"]) +
+          CODE("app/chat.py:81-89", [[81, "    message = body.message.strip()", 1], [82, "    if not message:", 1], [83, '        logger.warning("input_invalid user_id=%s reason=empty", user_id)'], [84, '        return error_response("EMPTY_MESSAGE", "질문을 입력해 주세요.", 400)'], [85, "    if len(message) > MESSAGE_MAX_LENGTH:", 1], [86, '        logger.warning("input_invalid user_id=%s reason=too_long length=%d", user_id, len(message))'], [87, "        return error_response("], [88, '            "MESSAGE_TOO_LONG", f"질문은 {MESSAGE_MAX_LENGTH}자 이하로 입력해 주세요.", 400'], [89, "        )"]]) },
+      { t: "② AI API 호출 · 이전 대화와 함께", say: "Gemini는 이전 대화를 기억하지 못합니다. 그래서 내 <b>최근 대화 5개</b>를 꺼내 새 질문과 함께 보냅니다. API 키는 <b>서버의 요청 헤더</b>에만 들어갑니다.",
+        html: FLOW(["내 최근 대화 5개 조회", "질문과 함께 Gemini로", "답변 텍스트 받기"]) +
+          '<div class="stk">' +
+          CODE("app/chat.py:93, 97", [[93, "    history = get_recent_history(conn, user_id)", 1], [null], [97, "        answer = await ask_gemini(message, history)", 1]]) +
+          CODE("app/ai.py:46, 50-58", [[46, '        "contents": build_contents(question, history),', 1], [null], [50, "        async with httpx.AsyncClient(timeout=AI_TIMEOUT_SECONDS) as client:"], [51, "            response = await client.post("], [52, "                url,"], [53, '                headers={"x-goog-api-key": GEMINI_API_KEY},', 1], [54, "                json=payload,"], [55, "            )"], [null], [58, '        answer = data["candidates"][0]["content"]["parts"][0]["text"]', 1]]) +
+          "</div>" },
+      { t: "③ 저장 → ④ 응답", say: "답을 받으면 <b>user_id와 함께</b> chats 테이블에 저장한 뒤 돌려줍니다. 저장이 실패해도 이미 받은 답은 버리지 않고 <b>사용자에게 보여주며</b>, 실패는 로그에 남깁니다.",
+        html: FLOW(["질문 + 답변 INSERT", "실패하면 로그만 남김", "<code>{chat_id, answer}</code> 반환"]) +
+          CODE("app/chat.py:109-122", [[109, "    chat_id = None"], [110, "    try:"], [111, "        cur = conn.execute("], [112, '            "INSERT INTO chats (user_id, question, answer) VALUES (?, ?, ?)",', 1], [113, "            (user_id, message, answer),", 1], [114, "        )"], [115, "        conn.commit()"], [116, "        chat_id = cur.lastrowid"], [117, '        logger.info("db_save_success user_id=%s chat_id=%s", user_id, chat_id)'], [118, "    except sqlite3.Error as e:"], [119, "        conn.rollback()"], [120, '        logger.error("db_save_fail user_id=%s request_id=%s error=%s", user_id, request_id, e)', 1], [121, ""], [122, '    return {"chat_id": chat_id, "answer": answer}', 1]]) },
+    ],
+  },
+  {
+    t: "사용자별 저장·조회",
+    pages: [
+      { t: "누적 저장 · 질문마다 한 줄씩", say: "질문할 때마다 chats에 <b>새 행</b>이 추가됩니다. 덮어쓰지 않으므로 기록이 계속 쌓이고, 행마다 <b>누가(user_id)</b>와 <b>언제(created_at)</b>가 함께 남습니다.",
+        html: FLOW(["질문 1번", "chats에 새 행 INSERT", "user_id · 시각과 함께 쌓임"]) +
+          CODE("app/db.py:18-24", [[18, "CREATE TABLE IF NOT EXISTS chats ("], [19, "    id         INTEGER PRIMARY KEY AUTOINCREMENT,"], [20, "    user_id    INTEGER NOT NULL REFERENCES users(id),", 1], [21, "    question   TEXT    NOT NULL,"], [22, "    answer     TEXT    NOT NULL,"], [23, "    created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))", 1], [24, ");"]]) },
+      { t: "사용자 기준 조회 · 같은 조건 하나", say: "대화를 꺼내는 곳은 세 군데지만, 모두 <b>WHERE user_id = ?</b>로 내 대화만 가져옵니다. user_id는 요청 값이 아니라 <b>로그인 쿠키</b>에서 오므로 남의 대화를 고를 수 없습니다.",
+        html: `<div class="stk"><div class="cases">
+          <div style="--d:.1s"><b>채팅 화면 · GET /chat</b><span>내 대화 전부를 오래된 순으로 보여줍니다.</span></div>
+          <div style="--d:.4s"><b>AI 문맥 · get_recent_history()</b><span>내 최근 대화 5개를 Gemini에 함께 보냅니다.</span></div>
+          <div style="--d:.7s"><b>로그 조회 API · GET /api/me/chats</b><span>내 대화를 최신순으로 limit개 돌려줍니다.</span></div>
+        </div>` +
+          CODE("app/chat.py:41, 58, 139", [[41, '        "SELECT question, answer FROM chats WHERE user_id = ? ORDER BY id DESC LIMIT ?",', 1], [null], [58, '        "SELECT question, answer, created_at FROM chats WHERE user_id = ? ORDER BY id",', 1], [null], [139, "        WHERE user_id = ?", 1]]) + "</div>" },
+      { t: "추적 · 누가 언제 무엇을", say: "운영자는 chats의 <b>user_id로 users를 JOIN</b>해서 아이디, 시각, 질문, 답변을 한 줄로 봅니다. 사용자별로 묶으면 <b>누가 몇 번 물었는지</b>도 바로 나옵니다.",
+        html: FLOW(["chats.user_id", "users와 JOIN", "아이디 · 시각 · 질문 · 답변"]) +
+          CODE("scripts/check_logs.sql:6-14", [[6, "SELECT c.id AS chat_id,"], [7, "       u.username,", 1], [8, "       c.created_at,", 1], [9, "       substr(c.question, 1, 40) AS question,"], [10, "       substr(c.answer, 1, 60) AS answer"], [11, "FROM chats c"], [12, "JOIN users u ON u.id = c.user_id", 1], [13, "ORDER BY c.id DESC"], [14, "LIMIT 20;"]]) },
+    ],
+  },
+  {
+    t: "실패·타임아웃 처리",
+    pages: [
+      { t: "타임아웃 · 15초까지만 기다리기", say: "Gemini가 <b>15초</b> 안에 답하지 않으면 httpx가 기다림을 끊고 <b>TimeoutException</b>을 냅니다. ai.py는 이것을 <b>AIError(AI_TIMEOUT, 504)</b>로 바꿔 올려 보냅니다.",
+        html: FLOW(["Gemini 15초 무응답", "TimeoutException", "AIError · AI_TIMEOUT 504"]) +
+          CODE("app/ai.py:50, 63-67", [[50, "        async with httpx.AsyncClient(timeout=AI_TIMEOUT_SECONDS) as client:", 1], [null], [63, "    except httpx.TimeoutException:", 1], [64, "        raise AIError("], [65, '            "AI_TIMEOUT", "현재 응답이 지연되고 있어요. 잠시 후 다시 시도해 주세요.", 504,', 1], [66, '            f"timeout after {AI_TIMEOUT_SECONDS}s",'], [67, "        )"]]) },
+      { t: "서버는 멈추지 않는다", say: "chat_api()가 AIError를 <b>잡아서</b> 원인을 로그에 남기고 <b>오류 JSON</b>으로 답합니다. 예상하지 못한 예외도 main.py가 500으로 바꿉니다. 그래서 <b>그 요청 하나만 실패</b>하고, 서버는 다음 요청을 계속 받습니다.",
+        html: FLOW(["<code>except AIError</code>", "ai_call_fail 로그", "504 오류 JSON 응답"]) +
+          '<div class="stk">' +
+          CODE("app/chat.py:96-104", [[96, "    try:"], [97, "        answer = await ask_gemini(message, history)"], [98, "    except AIError as e:", 1], [99, "        latency_ms = int((time.perf_counter() - started) * 1000)"], [100, "        logger.error(", 1], [101, '            "ai_call_fail request_id=%s code=%s latency_ms=%d detail=%s",', 1], [102, "            request_id, e.code, latency_ms, e.detail,"], [103, "        )"], [104, "        return error_response(e.code, e.message, e.status_code)", 1]]) +
+          CODE("app/main.py:65-66, 68", [[65, "@app.exception_handler(Exception)", 1], [66, "async def unexpected_error_handler(request: Request, exc: Exception):"], [null], [68, '    logger.exception("unexpected_error path=%s", request.url.path)']]) +
+          "</div>" },
+      { t: "화면에는 안내, 로그에는 원인", say: "사용자 화면에는 <b>안내 문구와 오류 코드</b>만 보입니다. 몇 초 걸렸는지, 왜 실패했는지 같은 <b>자세한 원인(detail)</b>은 서버 로그에만 남습니다. (아래는 예시입니다.)",
+        html: '<div class="stk">' +
+          OUT("브라우저 채팅 화면", [["현재 응답이 지연되고 있어요. 잠시 후 다시 시도해 주세요. (error: AI_TIMEOUT)", 1]]) +
+          OUT("EC2 서버 로그", [["2026-12-17 10:30:27,506 ERROR   ai_call_fail request_id=3c9e01a2 code=AI_TIMEOUT", 1], ["                                latency_ms=15004 detail=timeout after 15.0s", 1]]) +
+          "</div>" },
+      { t: "로그로 원인 추적", say: "실패 줄의 <b>request_id</b>로 검색하면 같은 요청의 로그가 묶여 나옵니다. <b>누가(user_id)</b>, 이전 대화 몇 개와 함께, <b>얼마나 기다리다(latency_ms)</b>, <b>왜(code, detail)</b> 실패했는지 순서대로 보입니다. (아래는 예시입니다.)",
+        html: FLOW(["<code>journalctl -u chatbot</code>", "request_id로 검색", "시작 → 실패 원인 확인"]) +
+          OUT("EC2 터미널", [["$ journalctl -u chatbot --since today | grep 3c9e01a2"], ["10:30:12,502 INFO    ai_call_start user_id=1 request_id=3c9e01a2 history=2", 1], ["10:30:27,506 ERROR   ai_call_fail request_id=3c9e01a2 code=AI_TIMEOUT latency_ms=15004", 1], ["                     detail=timeout after 15.0s"]]) },
+    ],
+  },
+  {
+    t: "협업과 문서화",
+    pages: [
+      { t: "브랜치 전략 · 세 층으로 나누기", say: "작업은 <b>feature/* · docs/*</b>에서 하고, PR로 <b>develop</b>에 모읍니다. <b>main</b>은 릴리스 PR로만 바뀌므로, 배포되는 코드는 항상 <b>검토를 거친 상태</b>입니다.",
+        html: FLOW(["feature/* · docs/*", "develop", "main"]) +
+          `<div class="cases">
+          <div style="--d:.1s"><b>feature/* · docs/*</b><span>단계 하나, 수정 하나마다 새로 만드는 작업 브랜치입니다. 예: feature/auth, feature/error-logging</span></div>
+          <div style="--d:.4s"><b>develop</b><span>작업 브랜치를 PR로 합치는 통합 브랜치입니다.</span></div>
+          <div style="--d:.7s"><b>main</b><span>배포 버전입니다. develop → main 릴리스 PR로만 합칩니다. (릴리스 v1~v8)</span></div>
+        </div>` },
+      { t: "PR 기반 흐름 · 확인 결과까지 적기", say: "작업이 끝나면 PR에 <b>무엇을 바꿨는지</b>와 <b>어떻게 확인했는지</b>를 적고 합칩니다. 아래는 실제 PR #7 본문의 표 일부를 한 줄씩 옮긴 것입니다. 실패 상황을 재현한 결과가 남아 있습니다.",
+        html: FLOW(["브랜치 생성", "커밋", "PR 작성", "develop에 머지"]) +
+          OUT("PR #7 · feature/error-logging → develop", [["## 확인한 것", 1], ["가짜 Gemini 서버로 실패를 재현했습니다 (타임아웃 2초로 설정)."], [""], ["4초 지연 → 504 AI_TIMEOUT · ai_call_fail latency_ms=2020", 1], ["Gemini 500 → 502 AI_ERROR · ai_call_fail detail=status=500"], ["DB INSERT 실패 → 200, chat_id: null · db_save_fail"], [""], ["모든 경우 이후에도 서버는 계속 응답했습니다.", 1]]) },
+      { t: "문서화 · 한곳에 모으고 함께 고치기", say: "과제 산출물은 <b>README 한 곳</b>에 모았습니다. 코드나 배포가 바뀌면 <b>문서도 PR로 함께 고쳐</b> 기록을 맞춥니다. 지금까지 PR은 <b>29개</b>입니다.",
+        html: `<div class="cases">
+          <div style="--d:.1s"><b>README.md</b><span>개요, 구조, API, DB, 실행·배포, 민감정보, DB 확인 가이드, 브랜치 전략과 PR 기록</span></div>
+          <div style="--d:.4s"><b>docs/animation.html</b><span>지금 보고 있는 작동 원리 설명 (GitHub Pages로 공개)</span></div>
+          <div style="--d:.7s"><b>docs/evaluation.html · docs/images</b><span>평가 준비 페이지와 EC2 실행 결과 캡처</span></div>
+          <div style="--d:1s"><b>PR 본문</b><span>단계마다 작업 내용과 확인 결과. 문서 갱신도 docs/readme-v3~v5 같은 PR로 남깁니다.</span></div>
+        </div>` },
+    ],
+  },
+];
+
+// ---------- 시스템 구조 그림 ----------
+const BOX = {
+  browser: [20, 200, 120, 70, "채팅 화면", "브라우저"],
+  main: [200, 200, 130, 70, "서버 입구", "main.py"],
+  auth: [400, 80, 130, 70, "로그인 담당", "auth.py"],
+  chat: [400, 200, 130, 70, "채팅 담당", "chat.py"],
+  ai: [600, 200, 130, 70, "AI 연결", "ai.py"],
+  db: [400, 340, 130, 70, "DB 연결", "db.py"],
+  file: [600, 340, 130, 70, "대화 저장 파일", "chatbot.db"],
+  env: [600, 80, 130, 70, "설정 (.env)", "config.py"],
+  gemini: [790, 200, 120, 70, "Gemini", "외부 AI"],
+};
+const EDGE = { // 선이 지나는 점들
+  bm: [[140, 235], [200, 235]], ma: [[265, 200], [265, 115], [400, 115]], mc: [[330, 235], [400, 235]],
+  ca: [[530, 235], [600, 235]], ag: [[730, 235], [790, 235]], cd: [[465, 270], [465, 340]],
+  df: [[530, 375], [600, 375]], ea: [[665, 150], [665, 200]],
+};
+function drawArch(steps, k) {
+  const cur = steps[k], shown = new Set(), lines = new Set(), fresh = new Set(cur.show || []);
+  steps.forEach((st, i) => { if (i <= k) { (st.show || []).forEach((b) => shown.add(b)); (st.edges || []).forEach((e) => lines.add(e)); } });
+  const go = new Set((cur.trips || []).flatMap(([es]) => es.map((e) => e.replace("!", ""))));
+  const on = new Set(cur.on || []);
+  const pts = (a) => a.map((p) => p.join(",")).join(" ");
+  let s = '<svg class="arch" viewBox="0 0 930 450" role="img" aria-label="시스템 구조 그림"><defs>' +
+    '<marker id="ah" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,1 L11,6 L0,11 z" fill="#2563eb"/></marker>' +
+    '<marker id="ahg" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,1 L11,6 L0,11 z" fill="#c3c8d0"/></marker></defs>';
+  if (shown.has("ec2")) s += '<g class="ec2' + (fresh.has("ec2") ? " pop" : "") + '"><rect x="170" y="40" width="590" height="395" rx="16"/><text x="188" y="66">AWS EC2 · uvicorn :8000</text></g>';
+  for (const e of lines) {
+    const cls = go.has(e) ? "ln run" : (cur.edges || []).includes(e) ? "ln pop" : "ln";
+    s += '<polyline class="' + cls + (e === "ea" ? " dash" : "") + '" points="' + pts(EDGE[e]) + '" marker-end="url(#' + (go.has(e) ? "ah" : "ahg") + ')"/>';
   }
-  const down = ay < zy, lane = down ? -12 : 12; // 세로: 내려가면 왼쪽 칸, 올라가면 오른쪽 칸
-  const y1 = down ? ay + H / 2 : ay - H / 2, y2 = down ? zy - H / 2 - 2 : zy + H / 2 + 2;
-  return { x1: ax + lane, y1, x2: zx + lane, y2, lx: ax + (down ? -24 : 24), ly: (y1 + y2) / 2 + 5, anchor: down ? "end" : "start" };
+  for (const [id, [x, y, w, h, t, sub]] of Object.entries(BOX)) {
+    if (!shown.has(id)) continue;
+    const c = fresh.has(id) || on.has(id) ? " on" : "";
+    s += '<g class="bx' + c + (fresh.has(id) ? " pop" : "") + '"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="12"/>' +
+      '<text class="t" x="' + (x + w / 2) + '" y="' + (y + 31) + '">' + t + '</text><text class="s" x="' + (x + w / 2) + '" y="' + (y + 54) + '">' + sub + "</text></g>";
+  }
+  // 꼬리표: 선을 따라 이동하고, 도착하면 사라진다. 여러 개면 차례로 출발하고, 전체를 계속 되풀이한다.
+  const trips = cur.trips || [], GO = 1.3, STEP = 1.6, T = trips.length * STEP + 0.6;
+  trips.forEach(([es, label], i) => {
+    const path = [];
+    es.forEach((e) => { const p = e.startsWith("!") ? [...EDGE[e.slice(1)]].reverse() : EDGE[e]; p.forEach((q) => { const l = path[path.length - 1]; if (!l || l[0] !== q[0] || l[1] !== q[1]) path.push(q); }); });
+    const d = "M" + path.map((q) => q.join(",")).join(" L"), w = label.length * 14 + 24;
+    const a = (i * STEP / T).toFixed(3), b = ((i * STEP + GO) / T).toFixed(3);
+    s += '<g class="tag" opacity="0">' +
+      '<animate attributeName="opacity" dur="' + T + 's" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;' + a + ";" + b + '"/>' +
+      '<rect x="' + (-w / 2) + '" y="-15" width="' + w + '" height="30" rx="15"/><text y="5">' + label + "</text>" +
+      '<animateMotion dur="' + T + 's" repeatCount="indefinite" path="' + d + '" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;' + a + ";" + b + ';1"/></g>';
+  });
+  s += "</svg>";
+  const nSet = steps.filter((x) => x.ph === "설정").length, inPh = cur.ph === "설정" ? k + 1 : k + 1 - nSet;
+  const total = cur.ph === "설정" ? nSet : steps.length - nSet;
+  return s + cap(cur.ph + " " + inPh + " / " + total, steps.length, k, nSet, cur.t, cur.say);
 }
-
-function draw(sc) {
-  const mk = (id, c) => '<marker id="' + id + '" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0,1 L15,8 L0,15 z" fill="' + c + '"/></marker>';
-  let s = '<svg viewBox="0 0 700 350" role="img" aria-label="' + sc.t + ' 그림"><defs>' + mk("ah", "#2563eb") + mk("ahr", "#dc2626") + "</defs>";
-  // 바탕 연결선 (항상 흐리게)
-  const [bx, by] = center("b"), [sx, sy] = center("s"), [gx] = center("g"), [, dy] = center("d");
-  s += '<line class="base" x1="' + bx + '" y1="' + by + '" x2="' + gx + '" y2="' + by + '"/><line class="base" x1="' + sx + '" y1="' + sy + '" x2="' + sx + '" y2="' + dy + '"/>';
-  for (const k of "bsgd") {
-    const [x, y] = POS[k], on = sc.on.includes(k);
-    const sub = k === "s" && sc.ec2 ? "FastAPI · EC2" : NAME[k][1];
-    s += '<g class="node' + (on ? " on" : "") + '"><rect x="' + x + '" y="' + y + '" width="' + W + '" height="' + H + '" rx="12"/>' +
-      '<text class="t" x="' + (x + W / 2) + '" y="' + (y + 38) + '" text-anchor="middle">' + NAME[k][0] + "</text>" +
-      '<text class="s" x="' + (x + W / 2) + '" y="' + (y + 64) + '" text-anchor="middle">' + sub + "</text></g>";
-  }
-  for (const [a, z, label, err] of sc.edges) {
-    const e = edgeLine(a, z);
-    s += '<g class="edge' + (err ? " err" : "") + '"><line x1="' + e.x1 + '" y1="' + e.y1 + '" x2="' + e.x2 + '" y2="' + e.y2 + '" marker-end="url(#' + (err ? "ahr" : "ah") + ')"/>' +
-      '<text x="' + e.lx + '" y="' + e.ly + '" text-anchor="' + e.anchor + '">' + label + "</text></g>";
-  }
-  return s + "</svg>";
+// 그림 아래 설명 칸: 단계 표시, 점, 제목, 설명
+function cap(label, n, k, gapAt, t, say) {
+  const dots = Array.from({ length: n }, (_, i) => '<i class="' + (i === k ? "cur" : i < k ? "past" : "") + (i === gapAt ? " gap" : "") + '"></i>').join("");
+  return '<div class="cap"><div class="ph"><span>' + label + '</span><span class="dots">' + dots + "</span></div><h3>" + t + "</h3><p>" + say + "</p></div>";
 }
-
-// ---------- 코드 ----------
-// 코드 줄은 저장소 파일에서 줄 번호 그대로 복사했다. [줄 번호, 내용, 강조면 1], 줄 번호가 null이면 생략 표시.
-const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-function codeBlock(c) {
-  const rows = c.lines.map(([n, s, k]) => n === null
-    ? '<div class="ln gap"><span class="no"></span><span>⋮</span></div>'
-    : '<div class="ln' + (k ? " key" : "") + '"><span class="no">' + n + "</span><span>" + (esc(s) || " ") + "</span></div>").join("");
-  return '<div class="code"><div class="cap">' + esc(c.label) + '</div><div class="body"><div class="rows">' + rows + "</div></div></div>";
+// 여러 쪽으로 나뉜 장면: 다음을 누를 때마다 한 쪽씩
+function drawPages(pages, k) {
+  return '<div class="pg">' + pages[k].html + "</div>" + cap((k + 1) + " / " + pages.length, pages.length, k, -1, pages[k].t, pages[k].say);
 }
 
 // ---------- 화면 ----------
 const $ = (id) => document.getElementById(id);
-let idx = 0;
-function render(i) {
+const FLAT = PLAN.flatMap((g) => g.items.map((t) => ({ part: g.part, t })));
+let idx = 0, sub = 0;
+
+function drawRail() {
+  let n = 0;
+  $("rail").innerHTML = PLAN.map((g) => '<div class="grp"><h3>' + g.part + "</h3><ol>" +
+    g.items.map((t) => {
+      const i = n++, made = i < SCENES.length;
+      return '<li data-i="' + i + '" class="' + (i === idx ? "cur" : made ? "done" : "todo") + '">' + (i + 1) + ". " + t + "</li>";
+    }).join("") + "</ol></div>").join("");
+  $("rail").querySelectorAll("li").forEach((li) => {
+    li.onclick = () => { const i = +li.dataset.i; if (i < SCENES.length) render(i); };
+  });
+}
+
+function render(i, k = 0) {
   idx = Math.max(0, Math.min(SCENES.length - 1, i));
-  const sc = SCENES[idx];
-  const lv = sc.log && { I: ["INFO", ""], W: ["WARNING", " w"], E: ["ERROR", " er"] }[sc.log[0]];
+  const sc = SCENES[idx], n = (sc.arch || sc.pages || [0]).length;
+  sub = Math.max(0, Math.min(n - 1, k < 0 ? n - 1 : k));
   const el = $("scene");
-  el.classList.remove("scene"); void el.offsetWidth; el.classList.add("scene"); // 장면이 바뀔 때마다 살짝 나타나게
-  el.innerHTML = "<h2>" + sc.t + '</h2><div class="top"><p class="say">' + sc.say + "</p>" + draw(sc) + "</div>" + codeBlock(sc.code) +
-    (sc.log ? '<div class="log"><span class="lbl">서버 로그</span><span class="lv' + lv[1] + '">' + lv[0] + "</span>&nbsp; " + esc(sc.log[1]) + "</div>" : "");
-  $("count").textContent = (idx + 1) + " / " + SCENES.length;
-  $("bar").style.width = ((idx + 1) / SCENES.length * 100) + "%";
-  $("prev").disabled = idx === 0;
-  $("next").disabled = idx === SCENES.length - 1;
+  if (k === 0 || k < 0) { el.classList.remove("scene"); void el.offsetWidth; el.classList.add("scene"); }
+  el.innerHTML = '<div class="part">' + FLAT[idx].part + "</div><h2>" + sc.t + "</h2>" + (sc.say ? '<p class="say">' + sc.say + "</p>" : "") +
+    (sc.arch ? drawArch(sc.arch, sub) : sc.pages ? drawPages(sc.pages, sub) : sc.vis) + (sc.tell ? '<div class="tell"><i>평가 때 한 줄</i>' + sc.tell + "</div>" : "");
+  drawRail();
+  $("count").textContent = (idx + 1) + " / " + FLAT.length;
+  $("prev").disabled = idx === 0 && sub === 0;
+  $("next").disabled = idx === SCENES.length - 1 && sub === n - 1;
   try { history.replaceState(null, "", "#step-" + (idx + 1)); } catch (e) { /* 미리보기 등에서는 무시 */ }
 }
+// 다음: 장면 안 단계가 남았으면 단계를, 아니면 다음 장면으로. 이전은 반대.
+function next() { const n = (SCENES[idx].arch || SCENES[idx].pages || [0]).length; if (sub < n - 1) render(idx, sub + 1); else if (idx < SCENES.length - 1) render(idx + 1); }
+function prev() { if (sub > 0) render(idx, sub - 1); else if (idx > 0) render(idx - 1, -1); }
 const fromHash = () => { const m = /^#step-(\d+)$/.exec(location.hash); return m ? +m[1] - 1 : 0; };
-$("prev").onclick = () => render(idx - 1);
-$("next").onclick = () => render(idx + 1);
+$("prev").onclick = prev;
+$("next").onclick = next;
 document.addEventListener("keydown", (e) => {
-  if (e.key === "ArrowRight") render(idx + 1);
-  if (e.key === "ArrowLeft") render(idx - 1);
+  if (e.key === "ArrowRight") next();
+  if (e.key === "ArrowLeft") prev();
 });
 window.addEventListener("hashchange", () => { const n = fromHash(); if (n !== idx) render(n); });
 render(fromHash());
