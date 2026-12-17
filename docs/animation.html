@@ -173,6 +173,33 @@
   .guard p { margin: 6px 0 0; font-size: 15px; line-height: 1.6; color: #374151; word-break: keep-all; }
   .guard code { display: inline-block; margin-top: 8px; font: 13.5px ui-monospace, Menlo, Consolas, monospace; background: #f3f4f6; border-radius: 6px; padding: 3px 8px; }
 
+  /* DB 확인 가이드 */
+  .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .ways div { border: 1px solid var(--line); border-radius: 14px; padding: 18px; animation: pop .4s ease var(--d) both; }
+  .ways i { font-style: normal; font-size: 12.5px; font-weight: 700; border-radius: 999px; padding: 3px 10px; }
+  .ways .on { border-color: var(--on); background: var(--onbg); }
+  .ways .on i { background: var(--on); color: #fff; }
+  .ways .off { color: var(--muted); }
+  .ways .off i { background: #f3f4f6; }
+  .ways b { display: block; font-size: 17px; margin: 12px 0 6px; word-break: keep-all; }
+  .ways p { margin: 0; font: 13.5px/1.6 ui-monospace, Menlo, Consolas, monospace; color: #374151; word-break: break-all; }
+  .brw { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .brw .bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; background: #f3f4f6; }
+  .brw .bar span { width: 10px; height: 10px; border-radius: 50%; background: #d1d5db; }
+  .brw .bar code { margin-left: 10px; flex: 1; background: #fff; border-radius: 8px; padding: 6px 12px; font: 14px ui-monospace, Menlo, Consolas, monospace; color: var(--on); }
+  .brw pre { margin: 0; padding: 16px 18px; font: 14px/1.7 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+  .in { animation: pop .4s ease var(--d) both; }
+  .sql .cmd { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .sql .cmd span { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .sql .cmd code { font: 14.5px ui-monospace, Menlo, Consolas, monospace; color: var(--on); }
+  .sql .q2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+  .sql .q2 div { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .sql .q2 b { font-size: 15.5px; }
+  .sql .q2 p { margin: 4px 0 0; font-size: 14px; color: #374151; word-break: keep-all; }
+  .sql .cap-img { display: block; width: 100%; border-radius: 10px; border: 1px solid var(--line); }
+  .sql .more { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); }
+  .sql .more a { color: var(--on); }
+
   /* 평가 때 한 줄 */
   .tell { margin-top: 22px; border-left: 4px solid var(--on); background: var(--onbg); padding: 12px 16px; border-radius: 0 10px 10px 0; font-size: 16.5px; line-height: 1.6; word-break: keep-all; }
   .tell i { font-style: normal; color: var(--on); font-weight: 700; margin-right: 8px; font-size: 13px; }
@@ -189,6 +216,7 @@
     h2 { font-size: 25px; } .say { font-size: 17px; }
     .ov .who li { grid-template-columns: 1fr; gap: 0; }
     .erd, .two { grid-template-columns: 1fr; gap: 10px; } .erd .rel { display: none; }
+    .ways, .sql .q2 { grid-template-columns: 1fr; }
     .push, .guard { grid-template-columns: 1fr; } .push .mid b { transform: rotate(90deg); }
     .rr { grid-template-columns: 1fr; gap: 6px; } .rr .arr { transform: rotate(90deg); }
     .ov .flow { grid-template-columns: 1fr; gap: 8px; } .ov .flow li + li::after { display: none; }
@@ -492,6 +520,38 @@ DATABASE_PATH=chatbot.db</pre><p class="note">cp .env.example .env 후 값 입�
           <div style="--d:.4s"><b>SECRET_KEY</b><p>로그인 쿠키에 서명합니다. 쿠키를 조작하면 서명이 맞지 않아 로그인이 풀립니다. 값이 없으면 서버가 시작되지 않습니다.</p></div>
           <div style="--d:.7s"><b>비밀번호</b><p>원문 대신 PBKDF2-SHA256 해시(사용자별 salt, 20만 회 반복)만 저장합니다.</p><code>salt$해시값 → 3f9a…$7c21…</code></div>
           <div style="--d:1s"><b>오류 내용</b><p>사용자에게는 오류 코드와 안내 문구만 보내고, 자세한 원인은 서버 로그에만 남깁니다.</p></div>
+        </div>` },
+    ],
+  },
+  {
+    t: "DB 확인 가이드",
+    pages: [
+      { t: "세 가지 방법 중 제공한 것", say: "과제는 셋 중 <b>1개 이상</b>을 요구합니다. 이 프로젝트는 <b>로그 조회 API</b>와 <b>확인용 SQL · 스크립트 + 캡처</b> 두 가지를 제공합니다.",
+        html: `<div class="ways">
+          <div class="on" style="--d:.1s"><i>제공</i><b>로그 조회 API</b><p>GET /api/me/chats</p></div>
+          <div class="off" style="--d:.4s"><i>제공 안 함</i><b>관리자 확인 화면</b><p>—</p></div>
+          <div class="on" style="--d:.7s"><i>제공</i><b>확인용 SQL · 스크립트 + 캡처</b><p>scripts/check_logs.sql<br>scripts/check_logs.py<br>scripts/show_tables.py</p></div>
+        </div>` },
+      { t: "로그 조회 API", say: "로그인한 브라우저에서 주소창에 입력하면, <b>내 대화 기록</b>이 JSON으로 바로 보입니다. SSH 없이 평가 PC에서도 확인할 수 있습니다.",
+        html: `<div class="brw">
+          <div class="bar"><span></span><span></span><span></span><code>13.125.25.189:8000/api/me/chats?limit=2</code></div>
+          <pre class="in" style="--d:.5s">{
+  "user_id": 1, "username": "alice", "count": 2,
+  "chats": [
+    { "chat_id": 12, "question": "방금 뭘 물어봤지?", "created_at": "2026-12-17 10:26:34", … },
+    { "chat_id": 11, "question": "FastAPI가 뭐야?", "created_at": "2026-12-17 10:25:02", … }
+  ]
+}</pre>
+        </div>` },
+      { t: "확인용 SQL · 스크립트", say: "EC2에서 스크립트를 실행하면 <b>누가 언제 무엇을 물었는지</b>와 <b>사용자별 대화 수</b>가 나옵니다. 그림은 EC2에서 실제로 실행한 결과이고, 누르면 크게 열립니다.",
+        html: `<div class="sql">
+          <div class="cmd"><span>EC2에서 실행</span><code>venv/bin/python -m scripts.check_logs</code></div>
+          <div class="q2">
+            <div><b>① 최근 대화 20개</b><p>chats와 users를 JOIN → 대화 번호, 아이디, 시각, 질문, 답변</p></div>
+            <div><b>② 사용자별 대화 수</b><p>LEFT JOIN + GROUP BY → 아이디별 대화 수, 마지막 대화 시각</p></div>
+          </div>
+          <a href="images/check_logs.webp" target="_blank"><img class="cap-img in" style="--d:.4s" src="images/check_logs.webp" alt="EC2에서 check_logs 스크립트를 실행한 결과 캡처"></a>
+          <p class="more">표 구조 캡처: <a href="images/show_tables.png" target="_blank">show_tables.png</a> · 서버 로그 캡처: <a href="images/server_log.webp" target="_blank">server_log.webp</a></p>
         </div>` },
     ],
   },
