@@ -4,166 +4,151 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI 챗봇 작동 원리</title>
-<!-- 질문 한 번이 처리되는 흐름을 한 장면에 한 가지씩, 그 일을 하는 실제 코드와 함께 보여 줍니다. 파일 하나로 동작합니다.
+<!-- 과제 산출물 순서 → 과제 목표 순서로, 한 장면에 한 주제씩 보여 줍니다. 파일 하나로 동작합니다.
      주소 끝 #step-N 으로 N번째 장면에서 바로 엽니다. -->
 <style>
-  :root { --ink: #1f2328; --muted: #6b7280; --line: #d0d4da; --on: #2563eb; --onbg: #eef3ff; --err: #dc2626; }
+  :root { --ink: #1f2328; --muted: #6b7280; --line: #e5e7eb; --on: #2563eb; --onbg: #eef3ff; --ok: #059669; --err: #dc2626; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: var(--ink); background: #f7f7f8; }
-  .wrap { max-width: 880px; margin: 0 auto; padding: 28px 20px 120px; }
-  header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-  header h1 { margin: 0; font-size: 18px; color: var(--muted); font-weight: 600; }
-  .count { color: var(--muted); font-size: 15px; white-space: nowrap; }
-  .bar { height: 4px; background: #e5e7eb; border-radius: 2px; margin: 12px 0 32px; overflow: hidden; }
-  .bar i { display: block; height: 100%; background: var(--on); transition: width .3s; }
-  h2 { font-size: 28px; margin: 0 0 12px; line-height: 1.3; }
-  .say { font-size: 18px; line-height: 1.75; margin: 0 0 20px; word-break: keep-all; overflow-wrap: anywhere; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 24px 20px 110px; }
+
+  /* 위쪽: 전체 흐름 목차 */
+  .rail { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 28px; }
+  .grp { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .grp h3 { margin: 0 0 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .grp ol { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px; }
+  .grp li { font-size: 12.5px; padding: 3px 8px; border-radius: 6px; color: #9ca3af; background: #f3f4f6; cursor: pointer; }
+  .grp li.done { color: var(--ink); }
+  .grp li.cur { background: var(--on); color: #fff; }
+  .grp li.todo { cursor: default; }
+
+  /* 장면 */
+  .part { color: var(--on); font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  h2 { font-size: 30px; margin: 0 0 12px; line-height: 1.3; }
+  .say { font-size: 19px; line-height: 1.7; margin: 0 0 24px; word-break: keep-all; }
   .say b { color: var(--on); }
-  .say .e { color: var(--err); font-weight: 700; }
-  .top { display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
-  .top .say { margin: 0; }
-  svg { width: 100%; height: auto; display: block; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; }
-  .say code { font: 0.86em ui-monospace, Menlo, Consolas, monospace; background: #eceef1; padding: 1px 5px; border-radius: 4px; }
-  .code { margin-top: 22px; background: #1f2328; border-radius: 10px; overflow: hidden; }
-  .code .cap { color: #9ca3af; font: 13px ui-monospace, Menlo, Consolas, monospace; padding: 9px 16px; border-bottom: 1px solid #343a42; }
-  .code .body { overflow-x: auto; padding: 10px 0; }
-  .code .rows { display: inline-block; min-width: 100%; }
-  .code .ln { display: flex; font: 14px/1.65 ui-monospace, Menlo, Consolas, monospace; color: #d1d5db; white-space: pre; padding-right: 16px; }
-  .code .ln .no { flex: none; width: 44px; padding-right: 14px; text-align: right; color: #6b7280; user-select: none; }
-  .code .ln.key { background: rgba(37, 99, 235, .28); color: #fff; box-shadow: inset 3px 0 0 #60a5fa; }
-  .code .ln.gap { color: #6b7280; }
-  .log .lbl { color: #9ca3af; margin-right: 10px; font-size: 12px; }
-  .log { margin-top: 12px; background: #1f2328; color: #e5e7eb; font: 14px/1.6 ui-monospace, Menlo, Consolas, monospace; padding: 12px 16px; border-radius: 10px; overflow-wrap: anywhere; }
-  .log .lv { color: #7dd3fc; } .log .lv.w { color: #fbbf24; } .log .lv.er { color: #f87171; }
-  nav { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #e5e7eb; }
-  nav .in { max-width: 880px; margin: 0 auto; padding: 14px 20px; display: flex; gap: 10px; align-items: center; }
-  nav button { font: inherit; font-size: 16px; padding: 10px 20px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
-  nav button.next { background: var(--on); color: #fff; border-color: var(--on); }
-  nav button:disabled { opacity: .4; cursor: default; }
-  nav .hint { color: var(--muted); font-size: 13px; margin-left: auto; }
   .scene { animation: fade .25s ease; }
   @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-  /* 그림 */
-  .node rect { fill: #f3f4f6; stroke: var(--line); stroke-width: 2; }
-  .node text { fill: #9ca3af; }
-  .node.on rect { fill: var(--onbg); stroke: var(--on); }
-  .node.on text { fill: var(--ink); }
-  .node .t { font-size: 32px; font-weight: 700; }
-  .node .s { font-size: 22px; }
-  .base { stroke: #e5e7eb; stroke-width: 3; }
-  .edge line { stroke: var(--on); stroke-width: 4; stroke-dasharray: 8 6; animation: flow .8s linear infinite; }
-  .edge text { fill: var(--on); font-size: 26px; font-weight: 700; }
-  .edge.err line { stroke: var(--err); }
-  .edge.err text { fill: var(--err); }
-  @keyframes flow { to { stroke-dashoffset: -14; } }
-  @media (max-width: 600px) {
-    .wrap { padding: 18px 16px 110px; }
-    header h1 { font-size: 15px; }
-    h2 { font-size: 24px; } .say { font-size: 16px; }
-    .code .ln { font-size: 12.5px; } .code .ln .no { width: 36px; padding-right: 10px; }
-    .top { grid-template-columns: 1fr; gap: 16px; }
-    nav .hint { display: none; } nav button { padding: 10px 14px; }
-    nav .in { justify-content: space-between; }
 
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .card h4 { margin: 0 0 10px; font-size: 15px; color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+
+  /* 문제 → 해결 */
+  .pr { display: grid; grid-template-columns: 1fr 28px 1fr; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid #f0f1f3; font-size: 16px; line-height: 1.5; word-break: keep-all; }
+  .pr:first-of-type { border-top: 0; }
+  .pr .p { color: var(--err); }
+  .pr .a { color: var(--muted); text-align: center; font-size: 18px; }
+  .pr .s { color: var(--ok); font-weight: 600; }
+  .pr.head { font-size: 13px; color: var(--muted); font-weight: 600; padding-top: 0; }
+  .pr.head .p, .pr.head .s { color: var(--muted); }
+
+  .who { margin: 0; padding: 0; list-style: none; }
+  .who li { font-size: 16px; line-height: 1.5; padding: 6px 0; word-break: keep-all; }
+  .who b { display: block; }
+  .who span { color: var(--muted); font-size: 14.5px; }
+  .steps { margin: 0; padding-left: 22px; }
+  .steps li { font-size: 15.5px; line-height: 1.5; padding: 3px 0; word-break: keep-all; }
+
+  /* 평가 때 한 줄 */
+  .tell { margin-top: 22px; border-left: 4px solid var(--on); background: var(--onbg); padding: 12px 16px; border-radius: 0 10px 10px 0; font-size: 16.5px; line-height: 1.6; word-break: keep-all; }
+  .tell i { font-style: normal; color: var(--on); font-weight: 700; margin-right: 8px; font-size: 13px; }
+
+  nav { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); }
+  nav .in { max-width: 920px; margin: 0 auto; padding: 14px 20px; display: flex; gap: 10px; align-items: center; }
+  nav button { font: inherit; font-size: 16px; padding: 10px 20px; border-radius: 8px; border: 1px solid #d0d4da; background: #fff; color: var(--ink); cursor: pointer; }
+  nav button.next { background: var(--on); color: #fff; border-color: var(--on); }
+  nav button:disabled { opacity: .4; cursor: default; }
+  nav .count { margin-left: auto; color: var(--muted); font-size: 14px; }
+
+  @media (max-width: 680px) {
+    .rail, .grid2 { grid-template-columns: 1fr; }
+    h2 { font-size: 25px; } .say { font-size: 17px; }
+    .pr { grid-template-columns: 1fr; gap: 2px; } .pr .a { display: none; } .pr.head { display: none; }
   }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><h1>AI 챗봇 작동 원리 · 질문 한 번이 처리되는 길</h1><span class="count" id="count"></span></header>
-  <div class="bar"><i id="bar"></i></div>
+  <div class="rail" id="rail"></div>
   <div id="scene" class="scene"></div>
 </div>
 <nav><div class="in">
   <button id="prev">← 이전</button>
   <button id="next" class="next">다음 →</button>
-  <span class="hint">키보드 ← → 로도 넘길 수 있어요</span>
+  <span class="count" id="count"></span>
 </div></nav>
 
 <script>
-// ---------- 장면: 제목, 설명(어느 코드가 무엇을 하는지), 그림(켜진 상자와 화살표), 실제 코드, 로그 한 줄 ----------
-// 상자: b 브라우저, s 서버, g Gemini, d DB    화살표: [출발, 도착, 글자, 오류면 1]
-const SCENES = [
-  {"t": "전체 그림", "on": "bsgd", "edges": [], "say": "uvicorn이 실행한 FastAPI 앱(<code>app/main.py</code>)은 <b>auth.router</b>(회원가입·로그인)와 <b>chat.router</b>(채팅)를 등록합니다. 브라우저는 이 서버하고만 통신하고, Gemini와 DB에는 서버 코드만 접근합니다.", "code": {"label": "app/main.py:47-53", "lines": [[47, "# 세션 쿠키: 로그인한 사용자의 user_id 를 SECRET_KEY 로 서명해서 브라우저에 저장한다.", 0], [48, "app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY)", 0], [49, "", 0], [50, "# 회원가입 / 로그인 / 로그아웃 라우트", 0], [51, "app.include_router(auth.router)", 1], [52, "# 채팅 화면 / 채팅 API 라우트", 0], [53, "app.include_router(chat.router)", 1]]}},
-  {"t": "로그인", "on": "bsd", "edges": [["b", "s", "아이디 · 비밀번호"], ["s", "d", "해시 조회"]], "say": "<code>login()</code>이 username으로 users 행을 찾고, <code>verify_password()</code>가 입력한 비밀번호를 저장된 salt로 다시 해시해 저장값과 비교합니다. 행이 없거나 해시가 다르면 401과 로그인 화면을 돌려주고, 같으면 <b>request.session[\"user_id\"]</b>에 번호를 넣은 뒤 303으로 /chat에 보냅니다. SessionMiddleware가 이 값을 SECRET_KEY로 서명한 쿠키로 브라우저에 저장합니다.", "code": {"label": "app/auth.py:109-121", "lines": [[109, "    row = conn.execute(", 0], [110, "        \"SELECT id, password_hash FROM users WHERE username = ?\", (username.strip(),)", 0], [111, "    ).fetchone()", 0], [112, "    if row is None or not verify_password(password, row[\"password_hash\"]):", 1], [113, "        # 아이디가 없는지, 비밀번호가 틀렸는지 구분하지 않는다(계정 존재 여부 노출 방지).", 0], [114, "        return templates.TemplateResponse(", 0], [115, "            request, \"login.html\",", 0], [116, "            {\"user\": None, \"error\": \"아이디 또는 비밀번호가 올바르지 않습니다.\", \"username\": username},", 0], [117, "            status_code=401,", 0], [118, "        )", 0], [119, "", 0], [120, "    request.session[\"user_id\"] = row[\"id\"]", 1], [121, "    return RedirectResponse(\"/chat\", status_code=303)", 0]]}},
-  {"t": "질문 보내기", "on": "bs", "edges": [["b", "s", "질문 + 쿠키"]], "say": "<code>chat.js</code>의 submit 처리 함수가 <code>preventDefault()</code>로 페이지 이동을 막고, <code>fetch()</code>로 <code>{\"message\": 질문}</code>을 <b>POST /api/chat</b>에 보냅니다. 같은 사이트로 가는 요청이므로 브라우저가 세션 쿠키를 자동으로 붙이고, 서버의 <code>chat_api()</code>는 가장 먼저 request_received 로그를 남깁니다.", "log": ["I", "request_received user_id=1 path=/api/chat"], "code": {"label": "app/static/chat.js:17-18,29-33", "lines": [[17, "form.addEventListener(\"submit\", async (event) => {", 0], [18, "  event.preventDefault(); // 페이지 새로고침 없이 처리", 0], [null, "...", 0], [29, "    const response = await fetch(\"/api/chat\", {", 1], [30, "      method: \"POST\",", 0], [31, "      headers: { \"Content-Type\": \"application/json\" },", 0], [32, "      body: JSON.stringify({ message }),", 1], [33, "    });", 0]]}},
-  {"t": "로그인 확인", "on": "bs", "edges": [["s", "b", "401", 1]], "say": "<code>Depends(get_current_user)</code>가 쿠키의 user_id로 users 행을 찾아 <code>user</code>에 넣습니다. 쿠키가 없거나 서명이 맞지 않으면 세션이 비어 <code>user</code>가 None이 되고, 76행의 if가 <span class=\"e\">401 LOGIN_REQUIRED</span>를 return합니다. return에서 함수가 끝나므로 아래의 검사·호출·저장은 실행되지 않습니다.", "log": ["W", "auth_required path=/api/chat"], "code": {"label": "app/chat.py:68,72-78", "lines": [[68, "    user=Depends(get_current_user),", 0], [null, "...", 0], [72, "    user_id = user[\"id\"] if user else None", 0], [73, "    logger.info(\"request_received user_id=%s path=%s\", user_id, request.url.path)", 0], [74, "", 0], [75, "    # 1. 로그인 확인", 0], [76, "    if user is None:", 1], [77, "        logger.warning(\"auth_required path=%s\", request.url.path)", 0], [78, "        return error_response(\"LOGIN_REQUIRED\", \"로그인이 필요합니다.\", 401)", 1]]}},
-  {"t": "입력 검사", "on": "bs", "edges": [["s", "b", "400", 1]], "say": "<code>strip()</code>으로 앞뒤 공백을 지운 질문이 빈 문자열이면 <span class=\"e\">400 EMPTY_MESSAGE</span>, 1000자(<code>MESSAGE_MAX_LENGTH</code>)를 넘으면 <span class=\"e\">400 MESSAGE_TOO_LONG</span>을 return합니다. 이 경우 Gemini 호출과 DB 저장 코드까지 내려가지 않습니다.", "log": ["W", "input_invalid user_id=1 reason=empty"], "code": {"label": "app/chat.py:81-89", "lines": [[81, "    message = body.message.strip()", 0], [82, "    if not message:", 1], [83, "        logger.warning(\"input_invalid user_id=%s reason=empty\", user_id)", 0], [84, "        return error_response(\"EMPTY_MESSAGE\", \"질문을 입력해 주세요.\", 400)", 0], [85, "    if len(message) > MESSAGE_MAX_LENGTH:", 1], [86, "        logger.warning(\"input_invalid user_id=%s reason=too_long length=%d\", user_id, len(message))", 0], [87, "        return error_response(", 0], [88, "            \"MESSAGE_TOO_LONG\", f\"질문은 {MESSAGE_MAX_LENGTH}자 이하로 입력해 주세요.\", 400", 0], [89, "        )", 0]]}},
-  {"t": "이전 대화 꺼내기", "on": "sd", "edges": [["d", "s", "최근 5개"]], "say": "<code>get_recent_history()</code>가 chats 표에서 이 사용자의 행을 id 내림차순으로 <b>최대 5개</b>(<code>RECENT_CHAT_LIMIT</code>) 가져오고, <code>reversed()</code>로 오래된 순서로 뒤집습니다. Gemini는 이전 요청을 기억하지 않으므로, 이 목록을 매 요청에 함께 보냅니다.", "code": {"label": "app/chat.py:38-45", "lines": [[38, "def get_recent_history(conn: sqlite3.Connection, user_id: int) -> list[tuple[str, str]]:", 0], [39, "    \"\"\"해당 사용자의 최근 대화를 오래된 순서로 돌려준다.\"\"\"", 0], [40, "    rows = conn.execute(", 0], [41, "        \"SELECT question, answer FROM chats WHERE user_id = ? ORDER BY id DESC LIMIT ?\",", 1], [42, "        (user_id, RECENT_CHAT_LIMIT),", 0], [43, "    ).fetchall()", 0], [44, "    # 최신순으로 N개를 가져왔으므로, 대화 순서대로 뒤집는다.", 0], [45, "    return [(row[\"question\"], row[\"answer\"]) for row in reversed(rows)]", 1]]}},
-  {"t": "Gemini에 묻기", "on": "sg", "edges": [["s", "g", "이전 대화 + 질문"]], "say": "<code>ask_gemini()</code>가 <code>httpx.AsyncClient(timeout=AI_TIMEOUT_SECONDS)</code>로 Gemini에 POST합니다. API 키는 .env에서 읽은 <code>GEMINI_API_KEY</code>를 <b>x-goog-api-key 헤더</b>에 넣으므로 서버→Gemini 요청에만 실리고, 브라우저로 가는 응답에는 없습니다. 본문(<code>payload</code>)에는 <code>build_contents()</code>가 만든 이전 대화와 새 질문이 들어갑니다.", "log": ["I", "ai_call_start user_id=1 request_id=ab12cd34 history=5"], "code": {"label": "app/ai.py:44-55", "lines": [[44, "    payload = {", 0], [45, "        \"systemInstruction\": {\"parts\": [{\"text\": SYSTEM_INSTRUCTION}]},", 0], [46, "        \"contents\": build_contents(question, history),", 0], [47, "    }", 0], [48, "", 0], [49, "    try:", 0], [50, "        async with httpx.AsyncClient(timeout=AI_TIMEOUT_SECONDS) as client:", 1], [51, "            response = await client.post(", 0], [52, "                url,", 0], [53, "                headers={\"x-goog-api-key\": GEMINI_API_KEY},", 1], [54, "                json=payload,", 0], [55, "            )", 0]]}},
-  {"t": "답 받기", "on": "sg", "edges": [["g", "s", "답변"]], "say": "<code>raise_for_status()</code>는 Gemini가 4xx·5xx를 돌려주면 예외를 일으킵니다. 정상이면 응답 JSON의 <code>candidates[0].content.parts[0].text</code>를 꺼내 return하고, 빈 문자열이면 ValueError가 AI_BAD_RESPONSE(502)로 바뀝니다. <code>chat_api()</code>는 호출 전후 시각 차이를 latency_ms로 기록합니다.", "log": ["I", "ai_call_success request_id=ab12cd34 latency_ms=1240"], "code": {"label": "app/ai.py:56-61", "lines": [[56, "        response.raise_for_status()  # 4xx/5xx 응답이면 예외 발생", 1], [57, "        data = response.json()", 0], [58, "        answer = data[\"candidates\"][0][\"content\"][\"parts\"][0][\"text\"]", 1], [59, "        if not answer.strip():", 0], [60, "            raise ValueError(\"empty answer\")  # 빈 답은 저장하지 않고 AI_BAD_RESPONSE 로 처리", 0], [61, "        return answer", 0]]}},
-  {"t": "저장하기", "on": "sd", "edges": [["s", "d", "질문 + 답"]], "say": "<code>INSERT INTO chats (user_id, question, answer)</code>로 한 행을 넣고 <code>commit()</code>합니다. created_at은 표의 기본값 <code>datetime('now', 'localtime')</code>이 채웁니다. <code>sqlite3.Error</code>가 나면 <code>rollback()</code> 후 db_save_fail 로그만 남기고, chat_id를 None으로 둔 채 받은 답은 그대로 돌려줍니다.", "log": ["I", "db_save_success user_id=1 chat_id=7"], "code": {"label": "app/chat.py:109-120", "lines": [[109, "    chat_id = None", 0], [110, "    try:", 0], [111, "        cur = conn.execute(", 1], [112, "            \"INSERT INTO chats (user_id, question, answer) VALUES (?, ?, ?)\",", 0], [113, "            (user_id, message, answer),", 0], [114, "        )", 0], [115, "        conn.commit()", 0], [116, "        chat_id = cur.lastrowid", 0], [117, "        logger.info(\"db_save_success user_id=%s chat_id=%s\", user_id, chat_id)", 1], [118, "    except sqlite3.Error as e:", 0], [119, "        conn.rollback()", 0], [120, "        logger.error(\"db_save_fail user_id=%s request_id=%s error=%s\", user_id, request_id, e)", 0]]}},
-  {"t": "화면에 보여 주기", "on": "bs", "edges": [["s", "b", "답변 (JSON)"]], "say": "<code>chat_api()</code>가 <code>{\"chat_id\": 7, \"answer\": \"...\"}</code>를 200으로 돌려주면, <code>chat.js</code>가 \"답변을 생성하고 있어요...\" 말풍선의 <code>textContent</code>를 답으로 바꿉니다. 4xx·5xx 응답이면 같은 말풍선을 \"안내 문구 (error: 코드)\"로 바꿉니다. textContent는 글자를 그대로 넣으므로 답 속 HTML 태그는 실행되지 않습니다.", "code": {"label": "app/static/chat.js:34-40", "lines": [[34, "    const data = await response.json().catch(() => ({}));", 0], [35, "    if (response.ok) {", 0], [36, "      pending.textContent = data.answer;", 1], [37, "    } else {", 0], [38, "      pending.textContent = `${data.message || \"오류가 발생했습니다.\"} (error: ${data.error || response.status})`;", 1], [39, "      pending.classList.add(\"error\");", 0], [40, "    }", 0]]}},
-  {"t": "이어서 묻기", "on": "sgd", "edges": [["d", "s", "이전 대화"], ["s", "g", "이전 대화 + 질문"]], "say": "<code>build_contents()</code>는 이전 대화를 <b>user(질문) · model(답)</b> 순서로 번갈아 넣고, 마지막에 새 질문을 user로 붙입니다. 그래서 \"내가 방금 뭘 물어봤지?\"를 보낼 때 직전 질문이 목록 안에 들어 있고, Gemini는 그 목록을 읽고 답합니다.", "log": ["I", "ai_call_start user_id=1 request_id=9f3e21aa history=1"], "code": {"label": "app/ai.py:33-38", "lines": [[33, "    contents = []", 0], [34, "    for past_question, past_answer in history:", 0], [35, "        contents.append({\"role\": \"user\", \"parts\": [{\"text\": past_question}]})", 1], [36, "        contents.append({\"role\": \"model\", \"parts\": [{\"text\": past_answer}]})", 1], [37, "    contents.append({\"role\": \"user\", \"parts\": [{\"text\": question}]})", 1], [38, "    return contents", 0]]}},
-  {"t": "실패해도 멈추지 않기", "on": "bsg", "edges": [["g", "s", "15초 초과", 1], ["s", "b", "504", 1]], "say": "timeout=15는 전체 시간이 아니라 <b>연결 · 전송 · 응답 읽기 각 단계의 대기 한도</b>이고, 한 단계라도 15초를 넘기면 httpx가 <code>TimeoutException</code>을 일으켜 except 블록이 <span class=\"e\">AIError(\"AI_TIMEOUT\", 504)</span>로 바꿉니다. <code>chat_api()</code>의 <code>except AIError</code>가 이를 받아 ai_call_fail 로그를 남기고 504와 안내 문구를 return하므로 서버는 계속 실행됩니다. Gemini의 오류 응답은 AI_ERROR(502), 연결 실패는 AI_UNAVAILABLE(502)로 같은 길을 갑니다.", "log": ["E", "ai_call_fail request_id=ab12cd34 code=AI_TIMEOUT latency_ms=15003 detail=timeout after 15.0s"], "code": {"label": "app/ai.py:49-50,63-66", "lines": [[49, "    try:", 0], [50, "        async with httpx.AsyncClient(timeout=AI_TIMEOUT_SECONDS) as client:", 1], [null, "...", 0], [63, "    except httpx.TimeoutException:", 1], [64, "        raise AIError(", 0], [65, "            \"AI_TIMEOUT\", \"현재 응답이 지연되고 있어요. 잠시 후 다시 시도해 주세요.\", 504,", 1], [66, "            f\"timeout after {AI_TIMEOUT_SECONDS}s\",", 0]]}},
-  {"t": "기록 확인하기", "on": "bsd", "edges": [["b", "s", "/api/me/chats"], ["d", "s", "내 대화"]], "say": "<b>GET /api/me/chats</b>의 <code>my_chats_api()</code>는 로그인한 사용자의 id로 <code>WHERE user_id = ?</code>를 걸어 본인 대화만 최신순으로 limit개(기본 20, 1~100) 돌려줍니다. 서버에서는 <code>scripts/check_logs.sql</code>이 chats와 users를 JOIN해 전체 사용자의 최근 대화 20개를 보여 줍니다.", "log": ["I", "chat_history_viewed user_id=1 count=7"], "code": {"label": "app/chat.py:135-144", "lines": [[135, "    rows = conn.execute(", 0], [136, "        \"\"\"", 0], [137, "        SELECT id, question, answer, created_at", 0], [138, "        FROM chats", 0], [139, "        WHERE user_id = ?", 1], [140, "        ORDER BY id DESC", 0], [141, "        LIMIT ?", 0], [142, "        \"\"\",", 0], [143, "        (user[\"id\"], limit),", 1], [144, "    ).fetchall()", 0]]}},
-  {"t": "배포", "on": "bsgd", "edges": [], "ec2": true, "say": "EC2의 systemd가 <code>deploy/chatbot.service</code>대로 uvicorn을 <b>--host 0.0.0.0 --port 8000</b>으로 실행합니다. 0.0.0.0은 외부에서 오는 연결도 받는다는 뜻이고, 보안 그룹이 8000 포트를 열어 두어 <b>http://13.125.25.189:8000</b>으로 접속됩니다. <code>Restart=always</code>라서 프로세스가 종료되면 3초 뒤(<code>RestartSec=3</code>) 다시 실행됩니다.", "code": {"label": "deploy/chatbot.service:10-15", "lines": [[10, "[Service]", 0], [11, "User=ubuntu", 0], [12, "WorkingDirectory=/home/ubuntu/codyssey_B7-1", 0], [13, "ExecStart=/home/ubuntu/codyssey_B7-1/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000", 1], [14, "Restart=always", 1], [15, "RestartSec=3", 0]]}}
+// ---------- 전체 흐름: 과제 산출물 순서, 그다음 과제 목표 순서 ----------
+const PLAN = [
+  { part: "과제 산출물", items: ["프로젝트 개요", "시스템 구조", "API 명세", "DB 구조", "배포/실행", "팀 역할", "민감정보 관리", "DB 확인 가이드"] },
+  { part: "과제 목표", items: ["FastAPI 웹 구성", "인증과 접근 제어", "질문 → AI → 저장 → 응답", "사용자별 저장·조회", "실패·타임아웃 처리", "협업과 문서화"] },
 ];
 
-// ---------- 그림 ----------
-const POS = { b: [20, 70], s: [270, 70], g: [520, 70], d: [270, 240] }; // 상자 왼쪽 위
-const W = 160, H = 84;
-const NAME = { b: ["브라우저", "채팅 화면"], s: ["서버", "FastAPI"], g: ["Gemini", "AI API"], d: ["DB", "SQLite"] };
-const center = (k) => [POS[k][0] + W / 2, POS[k][1] + H / 2];
-
-function edgeLine(a, z) {
-  // 두 상자를 잇는 화살표. 오가는 방향마다 칸을 나눠 겹치지 않게 한다.
-  const [ax, ay] = center(a), [zx, zy] = center(z);
-  if (ay === zy) { // 가로: 오른쪽으로 가면 위 칸, 왼쪽으로 가면 아래 칸
-    const right = ax < zx, lane = right ? -12 : 12;
-    const x1 = right ? ax + W / 2 : ax - W / 2, x2 = right ? zx - W / 2 - 2 : zx + W / 2 + 2;
-    // 글자는 상자 줄의 위(가는 길) 또는 아래(돌아오는 길)에 둔다
-    return { x1, y1: ay + lane, x2, y2: zy + lane, lx: (x1 + x2) / 2, ly: right ? ay - H / 2 - 16 : ay + H / 2 + 26, anchor: "middle" };
-  }
-  const down = ay < zy, lane = down ? -12 : 12; // 세로: 내려가면 왼쪽 칸, 올라가면 오른쪽 칸
-  const y1 = down ? ay + H / 2 : ay - H / 2, y2 = down ? zy - H / 2 - 2 : zy + H / 2 + 2;
-  return { x1: ax + lane, y1, x2: zx + lane, y2, lx: ax + (down ? -24 : 24), ly: (y1 + y2) / 2 + 5, anchor: down ? "end" : "start" };
-}
-
-function draw(sc) {
-  const mk = (id, c) => '<marker id="' + id + '" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0,1 L15,8 L0,15 z" fill="' + c + '"/></marker>';
-  let s = '<svg viewBox="0 0 700 350" role="img" aria-label="' + sc.t + ' 그림"><defs>' + mk("ah", "#2563eb") + mk("ahr", "#dc2626") + "</defs>";
-  // 바탕 연결선 (항상 흐리게)
-  const [bx, by] = center("b"), [sx, sy] = center("s"), [gx] = center("g"), [, dy] = center("d");
-  s += '<line class="base" x1="' + bx + '" y1="' + by + '" x2="' + gx + '" y2="' + by + '"/><line class="base" x1="' + sx + '" y1="' + sy + '" x2="' + sx + '" y2="' + dy + '"/>';
-  for (const k of "bsgd") {
-    const [x, y] = POS[k], on = sc.on.includes(k);
-    const sub = k === "s" && sc.ec2 ? "FastAPI · EC2" : NAME[k][1];
-    s += '<g class="node' + (on ? " on" : "") + '"><rect x="' + x + '" y="' + y + '" width="' + W + '" height="' + H + '" rx="12"/>' +
-      '<text class="t" x="' + (x + W / 2) + '" y="' + (y + 38) + '" text-anchor="middle">' + NAME[k][0] + "</text>" +
-      '<text class="s" x="' + (x + W / 2) + '" y="' + (y + 64) + '" text-anchor="middle">' + sub + "</text></g>";
-  }
-  for (const [a, z, label, err] of sc.edges) {
-    const e = edgeLine(a, z);
-    s += '<g class="edge' + (err ? " err" : "") + '"><line x1="' + e.x1 + '" y1="' + e.y1 + '" x2="' + e.x2 + '" y2="' + e.y2 + '" marker-end="url(#' + (err ? "ahr" : "ah") + ')"/>' +
-      '<text x="' + e.lx + '" y="' + e.ly + '" text-anchor="' + e.anchor + '">' + label + "</text></g>";
-  }
-  return s + "</svg>";
-}
-
-// ---------- 코드 ----------
-// 코드 줄은 저장소 파일에서 줄 번호 그대로 복사했다. [줄 번호, 내용, 강조면 1], 줄 번호가 null이면 생략 표시.
-const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-function codeBlock(c) {
-  const rows = c.lines.map(([n, s, k]) => n === null
-    ? '<div class="ln gap"><span class="no"></span><span>⋮</span></div>'
-    : '<div class="ln' + (k ? " key" : "") + '"><span class="no">' + n + "</span><span>" + (esc(s) || " ") + "</span></div>").join("");
-  return '<div class="code"><div class="cap">' + esc(c.label) + '</div><div class="body"><div class="rows">' + rows + "</div></div></div>";
-}
+// ---------- 장면: 제목, 한두 문장 설명, 그림(HTML), 평가 때 한 줄 ----------
+const SCENES = [
+  {
+    t: "프로젝트 개요",
+    say: "로그인한 사용자가 질문하면, 서버가 <b>이전 대화와 함께 Gemini에 묻고</b>, 답을 화면에 보여 준 뒤 <b>사용자별로 저장</b>하는 웹 챗봇입니다.",
+    vis: `
+      <div class="card">
+        <h4>문제 정의 · AI API를 그냥 붙이면 생기는 문제</h4>
+        <div class="pr head"><span class="p">문제</span><span class="a"></span><span class="s">이 프로젝트의 해결</span></div>
+        <div class="pr"><span class="p">브라우저에서 AI를 부르면 API 키가 노출된다</span><span class="a">→</span><span class="s">AI 호출은 서버에서만 한다</span></div>
+        <div class="pr"><span class="p">AI는 이전 대화를 기억하지 못한다</span><span class="a">→</span><span class="s">최근 대화 5개를 매번 함께 보낸다</span></div>
+        <div class="pr"><span class="p">누가 무엇을 물었는지 기록이 없다</span><span class="a">→</span><span class="s">질문·답을 사용자별로 DB에 저장한다</span></div>
+        <div class="pr"><span class="p">AI가 느리거나 실패하면 화면이 멈춘다</span><span class="a">→</span><span class="s">15초 타임아웃, 오류 안내, 서버 로그</span></div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h4>타겟 사용자</h4>
+          <ul class="who">
+            <li><b>질문하는 사용자</b><span>궁금한 것을 바로 묻고, 이전 질문에 이어서 묻고 싶은 사람</span></li>
+            <li><b>운영자 · 평가자</b><span>누가 언제 무엇을 물었는지, 어디서 실패했는지 확인해야 하는 사람</span></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>핵심 시나리오</h4>
+          <ol class="steps">
+            <li>회원가입하면 바로 로그인되어 채팅 화면으로 간다.</li>
+            <li>질문하면 새로고침 없이 답이 뜬다.</li>
+            <li>"방금 뭘 물어봤지?"처럼 이어서 물을 수 있다.</li>
+            <li>AI가 15초 넘게 답이 없으면 안내 문구가 뜨고, 서버는 계속 돈다.</li>
+            <li>다시 로그인해도 이전 대화가 남아 있다.</li>
+          </ol>
+        </div>
+      </div>`,
+    tell: "AI API를 서버에서 안전하게 호출하고, 대화를 이어 가며, 사용자별 기록과 실패 원인을 남기는 챗봇입니다.",
+  },
+];
 
 // ---------- 화면 ----------
 const $ = (id) => document.getElementById(id);
+const FLAT = PLAN.flatMap((g) => g.items.map((t) => ({ part: g.part, t })));
 let idx = 0;
+
+function drawRail() {
+  let n = 0;
+  $("rail").innerHTML = PLAN.map((g) => '<div class="grp"><h3>' + g.part + "</h3><ol>" +
+    g.items.map((t) => {
+      const i = n++, made = i < SCENES.length;
+      return '<li data-i="' + i + '" class="' + (i === idx ? "cur" : made ? "done" : "todo") + '">' + (i + 1) + ". " + t + "</li>";
+    }).join("") + "</ol></div>").join("");
+  $("rail").querySelectorAll("li").forEach((li) => {
+    li.onclick = () => { const i = +li.dataset.i; if (i < SCENES.length) render(i); };
+  });
+}
+
 function render(i) {
   idx = Math.max(0, Math.min(SCENES.length - 1, i));
   const sc = SCENES[idx];
-  const lv = sc.log && { I: ["INFO", ""], W: ["WARNING", " w"], E: ["ERROR", " er"] }[sc.log[0]];
   const el = $("scene");
-  el.classList.remove("scene"); void el.offsetWidth; el.classList.add("scene"); // 장면이 바뀔 때마다 살짝 나타나게
-  el.innerHTML = "<h2>" + sc.t + '</h2><div class="top"><p class="say">' + sc.say + "</p>" + draw(sc) + "</div>" + codeBlock(sc.code) +
-    (sc.log ? '<div class="log"><span class="lbl">서버 로그</span><span class="lv' + lv[1] + '">' + lv[0] + "</span>&nbsp; " + esc(sc.log[1]) + "</div>" : "");
-  $("count").textContent = (idx + 1) + " / " + SCENES.length;
-  $("bar").style.width = ((idx + 1) / SCENES.length * 100) + "%";
+  el.classList.remove("scene"); void el.offsetWidth; el.classList.add("scene");
+  el.innerHTML = '<div class="part">' + FLAT[idx].part + "</div><h2>" + sc.t + '</h2><p class="say">' + sc.say + "</p>" + sc.vis +
+    (sc.tell ? '<div class="tell"><i>평가 때 한 줄</i>' + sc.tell + "</div>" : "");
+  drawRail();
+  $("count").textContent = (idx + 1) + " / " + FLAT.length;
   $("prev").disabled = idx === 0;
   $("next").disabled = idx === SCENES.length - 1;
   try { history.replaceState(null, "", "#step-" + (idx + 1)); } catch (e) { /* 미리보기 등에서는 무시 */ }
