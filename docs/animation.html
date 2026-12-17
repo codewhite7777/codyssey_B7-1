@@ -9,7 +9,7 @@
 <style>
   :root { --ink: #1f2937; --muted: #7b8494; --line: #e8edf5; --on: #3b82f6; --onbg: #eef5ff; --ok: #059669; --err: #dc2626; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: var(--ink); background: linear-gradient(180deg, #f3f8ff 0%, #ffffff 360px) no-repeat, #ffffff; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: var(--ink); background: linear-gradient(160deg, #eef4ff 0%, #f6efff 45%, #fff6ee 100%) fixed; }
   .wrap { max-width: 920px; margin: 0 auto; padding: 24px 20px 110px; }
 
   /* 위쪽: 전체 흐름 목차 */
@@ -19,7 +19,7 @@
   .grp ol { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px; }
   .grp li { font-size: 12.5px; padding: 3px 9px; border-radius: 999px; color: #a3abb8; background: #f5f7fb; cursor: pointer; }
   .grp li.done { color: var(--ink); }
-  .grp li.cur { background: var(--on); color: #fff; }
+  .grp li.cur { background: linear-gradient(90deg, #3b82f6, #8b5cf6); color: #fff; }
   .grp li.todo { cursor: default; }
 
   /* 장면 */
@@ -58,6 +58,19 @@
   .ov .v b { font-weight: 700; color: #1d4ed8; }
   .ov .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); }
   .ov .flow i { font-style: normal; color: #1e40af; background: #eef5ff; border: 1px solid #dbe8ff; border-radius: 8px; padding: 6px 12px; font-size: 16px; }
+
+  /* 항목별 색: 하늘 · 연두 · 살구 */
+  .c1 { --c: #2563eb; --cb: #eaf2ff; --cl: #cfe0ff; }
+  .c2 { --c: #059669; --cb: #e7f8f0; --cl: #c4ecd9; }
+  .c3 { --c: #ea580c; --cb: #fff1e6; --cl: #ffd9bd; }
+  .ov .row.c1, .ov .row.c2, .ov .row.c3 { background: var(--cb); border: 0; border-left: 6px solid var(--c); box-shadow: none; }
+  .ov .row .k { color: #fff; background: var(--c); }
+  .ov .row .v b { color: var(--c); }
+  .ov .row .flow i { color: var(--c); background: #fff; border-color: var(--cl); font-weight: 600; }
+  .ov .row .flow { color: var(--c); }
+  /* 제목 위 색 띠 */
+  .part { display: inline-block; color: #fff; background: linear-gradient(90deg, #3b82f6, #8b5cf6); padding: 4px 12px; border-radius: 999px; font-size: 13px; }
+  h2 { background: linear-gradient(90deg, #1d4ed8, #7c3aed); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
   /* 평가 때 한 줄 */
   .tell { margin-top: 22px; border-left: 4px solid var(--on); background: var(--onbg); padding: 12px 16px; border-radius: 0 10px 10px 0; font-size: 16.5px; line-height: 1.6; word-break: keep-all; }
@@ -102,9 +115,9 @@ const SCENES = [
     t: "프로젝트 개요",
     vis: `
       <div class="ov">
-        <div class="row"><span class="k">문제 정의</span><span class="v">궁금한 것을 AI에게 묻고 싶은 사람이, 따로 설치하거나 준비할 것 없이 <b>웹 브라우저에서 바로 질문하고 답을 받을 수 있는 서비스</b>가 필요하다.</span></div>
-        <div class="row"><span class="k">타겟 사용자</span><span class="v">웹에서 AI에게 질문하고 이어서 묻고 싶은 <b>사용자</b>, 누가 언제 무엇을 물었는지 확인해야 하는 <b>운영자 · 평가자</b></span></div>
-        <div class="row"><span class="k">핵심 시나리오</span><span class="v flow"><i>회원가입 · 로그인</i>→<i>질문</i>→<i>답변 확인</i>→<i>이어서 질문</i>→<i>다시 로그인해도 이전 대화 유지</i></span></div>
+        <div class="row c1"><span class="k">문제 정의</span><span class="v">궁금한 것을 AI에게 묻고 싶은 사람이, 따로 설치하거나 준비할 것 없이 <b>웹 브라우저에서 바로 질문하고 답을 받을 수 있는 서비스</b>가 필요하다.</span></div>
+        <div class="row c2"><span class="k">타겟 사용자</span><span class="v">웹에서 AI에게 질문하고 이어서 묻고 싶은 <b>사용자</b>, 누가 언제 무엇을 물었는지 확인해야 하는 <b>운영자 · 평가자</b></span></div>
+        <div class="row c3"><span class="k">핵심 시나리오</span><span class="v flow"><i>회원가입 · 로그인</i>→<i>질문</i>→<i>답변 확인</i>→<i>이어서 질문</i>→<i>다시 로그인해도 이전 대화 유지</i></span></div>
       </div>`,
   },
 ];
