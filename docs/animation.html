@@ -651,6 +651,24 @@ DATABASE_PATH=chatbot.db</pre><p class="note">cp .env.example .env 후 값 입�
           CODE("app/chat.py:109-122", [[109, "    chat_id = None"], [110, "    try:"], [111, "        cur = conn.execute("], [112, '            "INSERT INTO chats (user_id, question, answer) VALUES (?, ?, ?)",', 1], [113, "            (user_id, message, answer),", 1], [114, "        )"], [115, "        conn.commit()"], [116, "        chat_id = cur.lastrowid"], [117, '        logger.info("db_save_success user_id=%s chat_id=%s", user_id, chat_id)'], [118, "    except sqlite3.Error as e:"], [119, "        conn.rollback()"], [120, '        logger.error("db_save_fail user_id=%s request_id=%s error=%s", user_id, request_id, e)', 1], [121, ""], [122, '    return {"chat_id": chat_id, "answer": answer}', 1]]) },
     ],
   },
+  {
+    t: "사용자별 저장·조회",
+    pages: [
+      { t: "누적 저장 · 질문마다 한 줄씩", say: "질문할 때마다 chats에 <b>새 행</b>이 추가됩니다. 덮어쓰지 않으므로 기록이 계속 쌓이고, 행마다 <b>누가(user_id)</b>와 <b>언제(created_at)</b>가 함께 남습니다.",
+        html: FLOW(["질문 1번", "chats에 새 행 INSERT", "user_id · 시각과 함께 쌓임"]) +
+          CODE("app/db.py:18-24", [[18, "CREATE TABLE IF NOT EXISTS chats ("], [19, "    id         INTEGER PRIMARY KEY AUTOINCREMENT,"], [20, "    user_id    INTEGER NOT NULL REFERENCES users(id),", 1], [21, "    question   TEXT    NOT NULL,"], [22, "    answer     TEXT    NOT NULL,"], [23, "    created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))", 1], [24, ");"]]) },
+      { t: "사용자 기준 조회 · 같은 조건 하나", say: "대화를 꺼내는 곳은 세 군데지만, 모두 <b>WHERE user_id = ?</b>로 내 대화만 가져옵니다. user_id는 요청 값이 아니라 <b>로그인 쿠키</b>에서 오므로 남의 대화를 고를 수 없습니다.",
+        html: `<div class="stk"><div class="cases">
+          <div style="--d:.1s"><b>채팅 화면 · GET /chat</b><span>내 대화 전부를 오래된 순으로 보여줍니다.</span></div>
+          <div style="--d:.4s"><b>AI 문맥 · get_recent_history()</b><span>내 최근 대화 5개를 Gemini에 함께 보냅니다.</span></div>
+          <div style="--d:.7s"><b>로그 조회 API · GET /api/me/chats</b><span>내 대화를 최신순으로 limit개 돌려줍니다.</span></div>
+        </div>` +
+          CODE("app/chat.py:41, 58, 139", [[41, '        "SELECT question, answer FROM chats WHERE user_id = ? ORDER BY id DESC LIMIT ?",', 1], [null], [58, '        "SELECT question, answer, created_at FROM chats WHERE user_id = ? ORDER BY id",', 1], [null], [139, "        WHERE user_id = ?", 1]]) + "</div>" },
+      { t: "추적 · 누가 언제 무엇을", say: "운영자는 chats의 <b>user_id로 users를 JOIN</b>해서 아이디, 시각, 질문, 답변을 한 줄로 봅니다. 사용자별로 묶으면 <b>누가 몇 번 물었는지</b>도 바로 나옵니다.",
+        html: FLOW(["chats.user_id", "users와 JOIN", "아이디 · 시각 · 질문 · 답변"]) +
+          CODE("scripts/check_logs.sql:6-14", [[6, "SELECT c.id AS chat_id,"], [7, "       u.username,", 1], [8, "       c.created_at,", 1], [9, "       substr(c.question, 1, 40) AS question,"], [10, "       substr(c.answer, 1, 60) AS answer"], [11, "FROM chats c"], [12, "JOIN users u ON u.id = c.user_id", 1], [13, "ORDER BY c.id DESC"], [14, "LIMIT 20;"]]) },
+    ],
+  },
 ];
 
 // ---------- 시스템 구조 그림 ----------
