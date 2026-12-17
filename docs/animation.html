@@ -7,17 +7,17 @@
 <!-- 과제 산출물 순서 → 과제 목표 순서로, 한 장면에 한 주제씩 보여 줍니다. 파일 하나로 동작합니다.
      주소 끝 #step-N 으로 N번째 장면에서 바로 엽니다. -->
 <style>
-  :root { --ink: #1f2328; --muted: #6b7280; --line: #e5e7eb; --on: #2563eb; --onbg: #eef3ff; --ok: #059669; --err: #dc2626; }
+  :root { --ink: #1f2937; --muted: #7b8494; --line: #e8edf5; --on: #3b82f6; --onbg: #eef5ff; --ok: #059669; --err: #dc2626; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: var(--ink); background: #f7f7f8; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: var(--ink); background: linear-gradient(180deg, #f3f8ff 0%, #ffffff 360px) no-repeat, #ffffff; }
   .wrap { max-width: 920px; margin: 0 auto; padding: 24px 20px 110px; }
 
   /* 위쪽: 전체 흐름 목차 */
   .rail { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 28px; }
-  .grp { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .grp { background: rgba(255,255,255,.8); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
   .grp h3 { margin: 0 0 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
   .grp ol { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px; }
-  .grp li { font-size: 12.5px; padding: 3px 8px; border-radius: 6px; color: #9ca3af; background: #f3f4f6; cursor: pointer; }
+  .grp li { font-size: 12.5px; padding: 3px 9px; border-radius: 999px; color: #a3abb8; background: #f5f7fb; cursor: pointer; }
   .grp li.done { color: var(--ink); }
   .grp li.cur { background: var(--on); color: #fff; }
   .grp li.todo { cursor: default; }
@@ -52,12 +52,12 @@
 
   /* 개요: 세 줄 */
   .ov { display: grid; gap: 12px; }
-  .ov .row { display: grid; grid-template-columns: 130px 1fr; gap: 16px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
-  .ov .k { font-size: 15px; font-weight: 700; color: var(--on); }
+  .ov .row { display: grid; grid-template-columns: 130px 1fr; gap: 16px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; box-shadow: 0 4px 14px rgba(59,130,246,.06); }
+  .ov .k { justify-self: start; font-size: 14px; font-weight: 700; color: var(--on); background: var(--onbg); border-radius: 999px; padding: 6px 14px; }
   .ov .v { font-size: 18px; line-height: 1.6; word-break: keep-all; }
-  .ov .v b { font-weight: 700; }
+  .ov .v b { font-weight: 700; color: #1d4ed8; }
   .ov .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); }
-  .ov .flow i { font-style: normal; color: var(--ink); background: #f3f4f6; border-radius: 8px; padding: 6px 12px; font-size: 16px; }
+  .ov .flow i { font-style: normal; color: #1e40af; background: #eef5ff; border: 1px solid #dbe8ff; border-radius: 8px; padding: 6px 12px; font-size: 16px; }
 
   /* 평가 때 한 줄 */
   .tell { margin-top: 22px; border-left: 4px solid var(--on); background: var(--onbg); padding: 12px 16px; border-radius: 0 10px 10px 0; font-size: 16.5px; line-height: 1.6; word-break: keep-all; }
@@ -102,7 +102,7 @@ const SCENES = [
     t: "프로젝트 개요",
     vis: `
       <div class="ov">
-        <div class="row"><span class="k">문제 정의</span><span class="v">AI에게 질문할 때 <b>앞의 대화가 이어지지 않으면</b> 매번 처음부터 다시 설명해야 하고, <b>기록이 남지 않으면</b> 운영자가 누가 무엇을 물었는지 확인할 수 없다.</span></div>
+        <div class="row"><span class="k">문제 정의</span><span class="v">궁금한 것을 AI에게 묻고 싶은 사람이, 따로 설치하거나 준비할 것 없이 <b>웹 브라우저에서 바로 질문하고 답을 받을 수 있는 서비스</b>가 필요하다.</span></div>
         <div class="row"><span class="k">타겟 사용자</span><span class="v">웹에서 AI에게 질문하고 이어서 묻고 싶은 <b>사용자</b>, 누가 언제 무엇을 물었는지 확인해야 하는 <b>운영자 · 평가자</b></span></div>
         <div class="row"><span class="k">핵심 시나리오</span><span class="v flow"><i>회원가입 · 로그인</i>→<i>질문</i>→<i>답변 확인</i>→<i>이어서 질문</i>→<i>다시 로그인해도 이전 대화 유지</i></span></div>
       </div>`,
