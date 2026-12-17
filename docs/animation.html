@@ -70,6 +70,27 @@
   .cap h3 { margin: 6px 0 6px; font-size: 21px; }
   .cap p { margin: 0; font-size: 17px; line-height: 1.65; word-break: keep-all; }
 
+  /* API 명세 */
+  .pg { }
+  .api { width: 100%; border-collapse: collapse; font-size: 16px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .api th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; background: #f9fafb; padding: 10px 14px; }
+  .api td { padding: 11px 14px; border-top: 1px solid var(--line); word-break: keep-all; }
+  .api td:nth-child(2) { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; }
+  .api tr.hl td { background: var(--onbg); font-weight: 600; }
+  .api tr.hl td:nth-child(2) { color: var(--on); }
+  .api.err { margin-top: 14px; }
+  .api.err td:nth-child(2) { font-size: 14px; }
+  .rr { display: grid; grid-template-columns: 1fr 40px 1fr; align-items: start; }
+  .rr .arr { align-self: center; }
+  .rr .arr { text-align: center; font-size: 24px; color: var(--on); animation: pop .3s ease .4s both; }
+  .rr h5 { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+  .rr .req, .rr .res { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .rr .res { border-color: var(--on); background: var(--onbg); animation: pop .4s ease .7s both; }
+  .rr .res h5 { color: var(--on); }
+  .rr .res.bad { border-color: #d1d5db; background: #f9fafb; }
+  .rr .res.bad h5 { color: var(--ink); }
+  .rr pre { margin: 0; font: 14.5px/1.6 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: keep-all; }
+
   /* 평가 때 한 줄 */
   .tell { margin-top: 22px; border-left: 4px solid var(--on); background: var(--onbg); padding: 12px 16px; border-radius: 0 10px 10px 0; font-size: 16.5px; line-height: 1.6; word-break: keep-all; }
   .tell i { font-style: normal; color: var(--on); font-weight: 700; margin-right: 8px; font-size: 13px; }
@@ -85,6 +106,7 @@
     .rail { grid-template-columns: 1fr; }
     h2 { font-size: 25px; } .say { font-size: 17px; }
     .ov .who li { grid-template-columns: 1fr; gap: 0; }
+    .rr { grid-template-columns: 1fr; gap: 6px; } .rr .arr { transform: rotate(90deg); }
     .ov .flow { grid-template-columns: 1fr; gap: 8px; } .ov .flow li + li::after { display: none; }
   }
 </style>
@@ -163,6 +185,79 @@ const SCENES = [
         say: "chat.py가 답을 JSON으로 돌려주고, 브라우저가 <b>새로고침 없이</b> 화면에 표시합니다." },
     ],
   },
+  {
+    t: "API 명세",
+    pages: [
+      { t: "API 목록", say: "화면을 돌려주는 주소 5개와, <b>JSON을 돌려주는 API 2개</b>가 있습니다.",
+        html: `<table class="api">
+          <tr><th>메서드</th><th>경로</th><th>로그인</th><th>돌려주는 것</th><th>하는 일</th></tr>
+          <tr><td>GET</td><td>/</td><td>불필요</td><td>화면</td><td>메인 페이지</td></tr>
+          <tr><td>GET · POST</td><td>/signup</td><td>불필요</td><td>화면</td><td>회원가입</td></tr>
+          <tr><td>GET · POST</td><td>/login</td><td>불필요</td><td>화면</td><td>로그인</td></tr>
+          <tr><td>POST</td><td>/logout</td><td>불필요</td><td>화면 이동</td><td>로그아웃</td></tr>
+          <tr><td>GET</td><td>/chat</td><td>필요</td><td>화면</td><td>채팅 화면</td></tr>
+          <tr class="hl"><td>POST</td><td>/api/chat</td><td>필요</td><td>JSON</td><td>질문 → AI 답변</td></tr>
+          <tr class="hl"><td>GET</td><td>/api/me/chats</td><td>필요</td><td>JSON</td><td>내 대화 기록</td></tr>
+        </table>` },
+      { t: "POST /api/chat · 성공", say: "질문을 JSON으로 보내면, 저장된 대화 번호(<b>chat_id</b>)와 AI 답변(<b>answer</b>)을 JSON으로 돌려줍니다.",
+        html: `<div class="rr">
+          <div class="req"><h5>요청</h5><pre>POST /api/chat
+Content-Type: application/json
+Cookie: session=… (로그인 정보)
+
+{ "message": "FastAPI가 뭐야?" }</pre></div>
+          <div class="arr">→</div>
+          <div class="res"><h5>응답 · 200</h5><pre>{
+  "chat_id": 12,
+  "answer": "FastAPI는 파이썬으로
+             웹 API를 만드는
+             프레임워크입니다. …"
+}</pre></div>
+        </div>` },
+      { t: "POST /api/chat · 실패", say: "실패하면 항상 같은 모양 <b>{ error, message }</b>로 돌려줍니다. 화면은 message를 보여 주고, error 코드로 원인을 구분합니다.",
+        html: `<div class="rr">
+          <div class="req"><h5>요청</h5><pre>POST /api/chat
+
+{ "message": "FastAPI가 뭐야?" }
+
+(AI가 15초 넘게 답이 없음)</pre></div>
+          <div class="arr">→</div>
+          <div class="res bad"><h5>응답 · 504</h5><pre>{
+  "error": "AI_TIMEOUT",
+  "message": "현재 응답이 지연되고
+              있어요. 잠시 후 다시
+              시도해 주세요."
+}</pre></div>
+        </div>
+        <table class="api err">
+          <tr><th>상태</th><th>error</th><th>언제</th></tr>
+          <tr><td>401</td><td>LOGIN_REQUIRED</td><td>로그인하지 않음</td></tr>
+          <tr><td>400</td><td>EMPTY_MESSAGE · MESSAGE_TOO_LONG</td><td>빈 질문 · 1000자 초과</td></tr>
+          <tr><td>422</td><td>INVALID_REQUEST</td><td>요청 형식이 틀림 (message 누락 등)</td></tr>
+          <tr class="hl"><td>504</td><td>AI_TIMEOUT</td><td>AI 응답이 15초 초과</td></tr>
+          <tr><td>502</td><td>AI_ERROR · AI_UNAVAILABLE · AI_BAD_RESPONSE</td><td>AI 오류 · 연결 실패 · 빈 답변</td></tr>
+        </table>` },
+      { t: "GET /api/me/chats", say: "로그인한 <b>본인의 대화만</b> 최신순으로 돌려줍니다. limit로 개수를 정합니다(기본 20, 최대 100).",
+        html: `<div class="rr">
+          <div class="req"><h5>요청</h5><pre>GET /api/me/chats?limit=2
+Cookie: session=… (로그인 정보)</pre></div>
+          <div class="arr">→</div>
+          <div class="res"><h5>응답 · 200</h5><pre>{
+  "user_id": 1,
+  "username": "alice",
+  "count": 2,
+  "chats": [
+    { "chat_id": 12,
+      "question": "방금 뭘 물어봤지?",
+      "answer": "FastAPI가 무엇인지 …",
+      "created_at": "2026-12-17 10:26:34" },
+    { "chat_id": 11,
+      "question": "FastAPI가 뭐야?", … }
+  ]
+}</pre></div>
+        </div>` },
+    ],
+  },
 ];
 
 // ---------- 시스템 구조 그림 ----------
@@ -217,9 +312,16 @@ function drawArch(steps, k) {
   s += "</svg>";
   const nSet = steps.filter((x) => x.ph === "설정").length, inPh = cur.ph === "설정" ? k + 1 : k + 1 - nSet;
   const total = cur.ph === "설정" ? nSet : steps.length - nSet;
-  const dots = steps.map((x, i) => '<i class="' + (i === k ? "cur" : i < k ? "past" : "") + (i === nSet ? " gap" : "") + '"></i>').join("");
-  return s + '<div class="cap"><div class="ph"><span>' + cur.ph + " " + inPh + " / " + total + '</span><span class="dots">' + dots + "</span></div>" +
-    "<h3>" + cur.t + "</h3><p>" + cur.say + "</p></div>";
+  return s + cap(cur.ph + " " + inPh + " / " + total, steps.length, k, nSet, cur.t, cur.say);
+}
+// 그림 아래 설명 칸: 단계 표시, 점, 제목, 설명
+function cap(label, n, k, gapAt, t, say) {
+  const dots = Array.from({ length: n }, (_, i) => '<i class="' + (i === k ? "cur" : i < k ? "past" : "") + (i === gapAt ? " gap" : "") + '"></i>').join("");
+  return '<div class="cap"><div class="ph"><span>' + label + '</span><span class="dots">' + dots + "</span></div><h3>" + t + "</h3><p>" + say + "</p></div>";
+}
+// 여러 쪽으로 나뉜 장면: 다음을 누를 때마다 한 쪽씩
+function drawPages(pages, k) {
+  return '<div class="pg">' + pages[k].html + "</div>" + cap((k + 1) + " / " + pages.length, pages.length, k, -1, pages[k].t, pages[k].say);
 }
 
 // ---------- 화면 ----------
@@ -241,12 +343,12 @@ function drawRail() {
 
 function render(i, k = 0) {
   idx = Math.max(0, Math.min(SCENES.length - 1, i));
-  const sc = SCENES[idx], n = sc.arch ? sc.arch.length : 1;
+  const sc = SCENES[idx], n = (sc.arch || sc.pages || [0]).length;
   sub = Math.max(0, Math.min(n - 1, k < 0 ? n - 1 : k));
   const el = $("scene");
   if (k === 0 || k < 0) { el.classList.remove("scene"); void el.offsetWidth; el.classList.add("scene"); }
   el.innerHTML = '<div class="part">' + FLAT[idx].part + "</div><h2>" + sc.t + "</h2>" + (sc.say ? '<p class="say">' + sc.say + "</p>" : "") +
-    (sc.arch ? drawArch(sc.arch, sub) : sc.vis) + (sc.tell ? '<div class="tell"><i>평가 때 한 줄</i>' + sc.tell + "</div>" : "");
+    (sc.arch ? drawArch(sc.arch, sub) : sc.pages ? drawPages(sc.pages, sub) : sc.vis) + (sc.tell ? '<div class="tell"><i>평가 때 한 줄</i>' + sc.tell + "</div>" : "");
   drawRail();
   $("count").textContent = (idx + 1) + " / " + FLAT.length;
   $("prev").disabled = idx === 0 && sub === 0;
@@ -254,7 +356,7 @@ function render(i, k = 0) {
   try { history.replaceState(null, "", "#step-" + (idx + 1)); } catch (e) { /* 미리보기 등에서는 무시 */ }
 }
 // 다음: 장면 안 단계가 남았으면 단계를, 아니면 다음 장면으로. 이전은 반대.
-function next() { const n = SCENES[idx].arch ? SCENES[idx].arch.length : 1; if (sub < n - 1) render(idx, sub + 1); else if (idx < SCENES.length - 1) render(idx + 1); }
+function next() { const n = (SCENES[idx].arch || SCENES[idx].pages || [0]).length; if (sub < n - 1) render(idx, sub + 1); else if (idx < SCENES.length - 1) render(idx + 1); }
 function prev() { if (sub > 0) render(idx, sub - 1); else if (idx > 0) render(idx - 1, -1); }
 const fromHash = () => { const m = /^#step-(\d+)$/.exec(location.hash); return m ? +m[1] - 1 : 0; };
 $("prev").onclick = prev;
