@@ -24,7 +24,7 @@
 
   /* 장면 */
   .part { color: var(--on); font-size: 14px; font-weight: 700; margin-bottom: 6px; }
-  h2 { font-size: 30px; margin: 0 0 12px; line-height: 1.3; }
+  h2 { font-size: 30px; margin: 0 0 18px; line-height: 1.3; }
   .say { font-size: 19px; line-height: 1.7; margin: 0 0 24px; word-break: keep-all; }
   .say b { color: var(--on); }
   .scene { animation: fade .25s ease; }
@@ -50,6 +50,15 @@
   .steps { margin: 0; padding-left: 22px; }
   .steps li { font-size: 15.5px; line-height: 1.5; padding: 3px 0; word-break: keep-all; }
 
+  /* 개요: 세 줄 */
+  .ov { display: grid; gap: 12px; }
+  .ov .row { display: grid; grid-template-columns: 130px 1fr; gap: 16px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+  .ov .k { font-size: 15px; font-weight: 700; color: var(--on); }
+  .ov .v { font-size: 18px; line-height: 1.6; word-break: keep-all; }
+  .ov .v b { font-weight: 700; }
+  .ov .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); }
+  .ov .flow i { font-style: normal; color: var(--ink); background: #f3f4f6; border-radius: 8px; padding: 6px 12px; font-size: 16px; }
+
   /* 평가 때 한 줄 */
   .tell { margin-top: 22px; border-left: 4px solid var(--on); background: var(--onbg); padding: 12px 16px; border-radius: 0 10px 10px 0; font-size: 16.5px; line-height: 1.6; word-break: keep-all; }
   .tell i { font-style: normal; color: var(--on); font-weight: 700; margin-right: 8px; font-size: 13px; }
@@ -64,6 +73,7 @@
   @media (max-width: 680px) {
     .rail, .grid2 { grid-template-columns: 1fr; }
     h2 { font-size: 25px; } .say { font-size: 17px; }
+    .ov .row { grid-template-columns: 1fr; gap: 6px; }
     .pr { grid-template-columns: 1fr; gap: 2px; } .pr .a { display: none; } .pr.head { display: none; }
   }
 </style>
@@ -90,36 +100,12 @@ const PLAN = [
 const SCENES = [
   {
     t: "프로젝트 개요",
-    say: "로그인한 사용자가 질문하면, 서버가 <b>이전 대화와 함께 Gemini에 묻고</b>, 답을 화면에 보여 준 뒤 <b>사용자별로 저장</b>하는 웹 챗봇입니다.",
     vis: `
-      <div class="card">
-        <h4>문제 정의 · AI API를 그냥 붙이면 생기는 문제</h4>
-        <div class="pr head"><span class="p">문제</span><span class="a"></span><span class="s">이 프로젝트의 해결</span></div>
-        <div class="pr"><span class="p">브라우저에서 AI를 부르면 API 키가 노출된다</span><span class="a">→</span><span class="s">AI 호출은 서버에서만 한다</span></div>
-        <div class="pr"><span class="p">AI는 이전 대화를 기억하지 못한다</span><span class="a">→</span><span class="s">최근 대화 5개를 매번 함께 보낸다</span></div>
-        <div class="pr"><span class="p">누가 무엇을 물었는지 기록이 없다</span><span class="a">→</span><span class="s">질문·답을 사용자별로 DB에 저장한다</span></div>
-        <div class="pr"><span class="p">AI가 느리거나 실패하면 화면이 멈춘다</span><span class="a">→</span><span class="s">15초 타임아웃, 오류 안내, 서버 로그</span></div>
-      </div>
-      <div class="grid2">
-        <div class="card">
-          <h4>타겟 사용자</h4>
-          <ul class="who">
-            <li><b>질문하는 사용자</b><span>궁금한 것을 바로 묻고, 이전 질문에 이어서 묻고 싶은 사람</span></li>
-            <li><b>운영자 · 평가자</b><span>누가 언제 무엇을 물었는지, 어디서 실패했는지 확인해야 하는 사람</span></li>
-          </ul>
-        </div>
-        <div class="card">
-          <h4>핵심 시나리오</h4>
-          <ol class="steps">
-            <li>회원가입하면 바로 로그인되어 채팅 화면으로 간다.</li>
-            <li>질문하면 새로고침 없이 답이 뜬다.</li>
-            <li>"방금 뭘 물어봤지?"처럼 이어서 물을 수 있다.</li>
-            <li>AI가 15초 넘게 답이 없으면 안내 문구가 뜨고, 서버는 계속 돈다.</li>
-            <li>다시 로그인해도 이전 대화가 남아 있다.</li>
-          </ol>
-        </div>
+      <div class="ov">
+        <div class="row"><span class="k">문제 정의</span><span class="v">AI API를 그냥 붙이면 <b>키가 노출</b>되고, <b>이전 대화를 기억하지 못하고</b>, <b>누가 무엇을 물었는지 기록이 남지 않는다.</b></span></div>
+        <div class="row"><span class="k">타겟 사용자</span><span class="v">챗봇에게 질문하는 <b>사용자</b>, 그리고 대화 기록을 확인하는 <b>운영자 · 평가자</b></span></div>
+        <div class="row"><span class="k">핵심 시나리오</span><span class="v flow"><i>회원가입 · 로그인</i>→<i>질문</i>→<i>답변 확인</i>→<i>이어서 질문</i>→<i>다시 로그인해도 기록 유지</i></span></div>
       </div>`,
-    tell: "AI API를 서버에서 안전하게 호출하고, 대화를 이어 가며, 사용자별 기록과 실패 원인을 남기는 챗봇입니다.",
   },
 ];
 
@@ -145,7 +131,7 @@ function render(i) {
   const sc = SCENES[idx];
   const el = $("scene");
   el.classList.remove("scene"); void el.offsetWidth; el.classList.add("scene");
-  el.innerHTML = '<div class="part">' + FLAT[idx].part + "</div><h2>" + sc.t + '</h2><p class="say">' + sc.say + "</p>" + sc.vis +
+  el.innerHTML = '<div class="part">' + FLAT[idx].part + "</div><h2>" + sc.t + "</h2>" + (sc.say ? '<p class="say">' + sc.say + "</p>" : "") + sc.vis +
     (sc.tell ? '<div class="tell"><i>평가 때 한 줄</i>' + sc.tell + "</div>" : "");
   drawRail();
   $("count").textContent = (idx + 1) + " / " + FLAT.length;
