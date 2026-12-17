@@ -91,6 +91,26 @@
   .rr .res.bad h5 { color: var(--ink); }
   .rr pre { margin: 0; font: 14.5px/1.6 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: keep-all; }
 
+  /* DB 구조 */
+  .erd { display: grid; grid-template-columns: 1fr 170px 1fr; align-items: start; }
+  .erd .tb { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .erd h5 { margin: 0; padding: 12px 16px; font: 700 17px ui-monospace, Menlo, Consolas, monospace; background: #f9fafb; border-bottom: 1px solid var(--line); }
+  .erd h5 span { font: 13px -apple-system, sans-serif; color: var(--muted); margin-left: 6px; }
+  .erd .f { display: flex; justify-content: space-between; padding: 10px 16px; border-top: 1px solid #f3f4f6; font: 15.5px ui-monospace, Menlo, Consolas, monospace; }
+  .erd .f b { font-weight: 500; }
+  .erd .f i { font: 700 11.5px -apple-system, sans-serif; color: var(--muted); font-style: normal; }
+  .erd .f.pk, .erd .f.fk { background: var(--onbg); }
+  .erd .f.pk b, .erd .f.fk b, .erd .f.pk i, .erd .f.fk i { color: var(--on); font-weight: 700; }
+  .erd .rel { position: relative; }
+  .erd .rel svg { display: block; width: 100%; height: auto; }
+  .erd .rel text { font-size: 17px; font-weight: 800; fill: var(--on); }
+  .erd .rel small { display: block; text-align: center; font: 11.5px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .api.fd td:nth-child(2) { color: var(--muted); font-size: 13px; }
+  .api.rows td { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; }
+  .api.rows td:nth-child(3) { font-family: inherit; }
+  .api.rows tr.in { animation: pop .4s ease var(--d) both; }
+
   /* 평가 때 한 줄 */
   .tell { margin-top: 22px; border-left: 4px solid var(--on); background: var(--onbg); padding: 12px 16px; border-radius: 0 10px 10px 0; font-size: 16.5px; line-height: 1.6; word-break: keep-all; }
   .tell i { font-style: normal; color: var(--on); font-weight: 700; margin-right: 8px; font-size: 13px; }
@@ -106,6 +126,7 @@
     .rail { grid-template-columns: 1fr; }
     h2 { font-size: 25px; } .say { font-size: 17px; }
     .ov .who li { grid-template-columns: 1fr; gap: 0; }
+    .erd, .two { grid-template-columns: 1fr; gap: 10px; } .erd .rel { display: none; }
     .rr { grid-template-columns: 1fr; gap: 6px; } .rr .arr { transform: rotate(90deg); }
     .ov .flow { grid-template-columns: 1fr; gap: 8px; } .ov .flow li + li::after { display: none; }
   }
@@ -255,6 +276,45 @@ Cookie: session=… (로그인 정보)</pre></div>
       "question": "FastAPI가 뭐야?", … }
   ]
 }</pre></div>
+        </div>` },
+    ],
+  },
+  {
+    t: "DB 구조",
+    pages: [
+      { t: "ERD · 표 2개", say: "회원 한 명(<b>users</b>)이 대화 여러 개(<b>chats</b>)를 가집니다. chats의 <b>user_id</b>가 users의 <b>id</b>를 가리킵니다.",
+        html: `<div class="erd">
+          <div class="tb"><h5>users <span>회원</span></h5>
+            <div class="f pk"><b>id</b><i>PK</i></div><div class="f"><b>username</b><i>UNIQUE</i></div><div class="f"><b>password_hash</b></div><div class="f"><b>created_at</b></div></div>
+          <div class="rel"><svg viewBox="0 0 170 130"><polyline points="0,66 85,66 85,106 166,106" fill="none" stroke="#2563eb" stroke-width="2"/><text x="10" y="58">1</text><text x="150" y="98">N</text></svg><small>users.id ← chats.user_id</small></div>
+          <div class="tb"><h5>chats <span>대화</span></h5>
+            <div class="f"><b>id</b><i>PK</i></div><div class="f fk"><b>user_id</b><i>FK</i></div><div class="f"><b>question</b></div><div class="f"><b>answer</b></div><div class="f"><b>created_at</b></div></div>
+        </div>` },
+      { t: "필드 설명", say: "비밀번호는 원문 대신 <b>해시</b>로 저장하고, 시각은 저장할 때 <b>자동으로</b> 채워집니다.",
+        html: `<div class="two">
+          <table class="api fd"><tr><th colspan="3">users · 회원</th></tr>
+            <tr><td>id</td><td>INTEGER</td><td>회원 번호 (PK)</td></tr>
+            <tr><td>username</td><td>TEXT</td><td>아이디 (중복 불가)</td></tr>
+            <tr><td>password_hash</td><td>TEXT</td><td>비밀번호 해시</td></tr>
+            <tr><td>created_at</td><td>TEXT</td><td>가입 시각 (자동)</td></tr></table>
+          <table class="api fd"><tr><th colspan="3">chats · 대화</th></tr>
+            <tr><td>id</td><td>INTEGER</td><td>대화 번호 (PK)</td></tr>
+            <tr class="hl"><td>user_id</td><td>INTEGER</td><td>누가 물었나 (FK)</td></tr>
+            <tr><td>question</td><td>TEXT</td><td>질문</td></tr>
+            <tr><td>answer</td><td>TEXT</td><td>AI 답변</td></tr>
+            <tr><td>created_at</td><td>TEXT</td><td>저장 시각 (자동)</td></tr></table>
+        </div>` },
+      { t: "대화가 쌓이는 모습", say: "질문 한 번에 chats에 <b>한 줄</b>이 쌓입니다. <b>user_id</b>로 누구의 대화인지 구분합니다.",
+        html: `<div class="two">
+          <table class="api rows"><tr><th colspan="2">users</th></tr>
+            <tr><th>id</th><th>username</th></tr>
+            <tr class="hl"><td>1</td><td>alice</td></tr>
+            <tr><td>2</td><td>bob</td></tr></table>
+          <table class="api rows"><tr><th colspan="3">chats</th></tr>
+            <tr><th>id</th><th>user_id</th><th>question</th></tr>
+            <tr class="hl in" style="--d:.2s"><td>1</td><td>1</td><td>FastAPI가 뭐야?</td></tr>
+            <tr class="in" style="--d:.7s"><td>2</td><td>2</td><td>SQLite 장점은?</td></tr>
+            <tr class="hl in" style="--d:1.2s"><td>3</td><td>1</td><td>방금 뭘 물어봤지?</td></tr></table>
         </div>` },
     ],
   },
