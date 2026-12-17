@@ -4,7 +4,8 @@ FastAPI, SQLite, Gemini API로 만든 웹 기반 AI 챗봇 서비스입니다. �
 
 - **서비스 URL:** http://13.125.25.189:8000
 - **GitHub:** https://github.com/codewhite7777/codyssey_B7-1
-- **작동 원리 애니메이션:** [바로 열기](https://codewhite7777.github.io/codyssey_B7-1/docs/animation.html) — 과제 요구사항과 요청 한 번의 흐름을 장면별로 보여 줍니다. 마지막 장면에 "요구사항 → 어디서 → 평가 때 보여 줄 것" 정리표가 있습니다. (파일: `docs/animation.html`)
+- **작동 원리 애니메이션:** [바로 열기](https://codewhite7777.github.io/codyssey_B7-1/docs/animation.html) — 질문 한 번이 처리되는 흐름을 14장면으로, 장면마다 실제 코드와 함께 보여 줍니다. (파일: `docs/animation.html`)
+- **평가 준비:** [바로 열기](https://codewhite7777.github.io/codyssey_B7-1/docs/evaluation.html) — 과제 기능 요구 순서대로 구현 방법, 근거 코드, 시연 방법, 예상 질문을 정리했습니다. (파일: `docs/evaluation.html`)
 
 ## 목차
 
@@ -49,7 +50,7 @@ AI API를 서비스에 그냥 붙이면 다음 네 가지 문제가 생깁니다
 3. "내가 방금 뭘 물어봤지?"처럼 이어서 물으면, 직전 대화를 바탕으로 답합니다.
 4. AI 응답이 15초를 넘기면 "현재 응답이 지연되고 있어요. (error: AI_TIMEOUT)"라고 안내하고, 서버는 계속 동작합니다.
 5. 다시 로그인하면 이전 대화가 그대로 보이고, `GET /api/me/chats`로 내 기록을 JSON으로 받을 수 있습니다.
-6. 운영자는 서버 로그의 `request_id`로 한 요청의 AI 호출부터 DB 저장까지를 추적합니다.
+6. 운영자는 서버 로그로 한 요청의 수신, AI 호출, DB 저장 결과를 순서대로 추적합니다.
 
 ### 기술 스택
 
@@ -197,7 +198,7 @@ Gemini는 이전 대화를 기억하지 않습니다. 그래서 질문할 때마
 2026-12-07 10:23:10,280 INFO    db_save_success user_id=1 chat_id=1
 ```
 
-`request_id`로 한 요청의 AI 호출부터 저장까지를 따라갈 수 있습니다.
+`request_id`는 한 요청의 `ai_call_start`, `ai_call_success`/`ai_call_fail`, `db_save_fail`에 같은 값으로 찍혀 이 줄들을 묶어 줍니다. 저장에 성공하면 바로 다음 줄 `db_save_success`의 `chat_id`가 DB `chats` 표의 해당 행 번호입니다.
 
 ### 오류 응답
 
@@ -515,6 +516,8 @@ sudo systemctl status chatbot      # active (running) 확인
 | #23 | `develop` → `main` | 릴리스 v5 |
 | #24 | `docs/pages-link` | GitHub Pages로 애니메이션 바로 열기 링크, 협업 기록에 #24~#25 반영 |
 | #25 | `develop` → `main` | 릴리스 v6 |
+| #26 | `docs/animation-simple` | 애니메이션을 14장면·실제 코드 설명으로 교체, 평가 준비 페이지 추가, README 로그 추적 설명 정정 |
+| #27 | `develop` → `main` | 릴리스 v7 |
 
 ## 팀 구성원 역할 및 개인별 작업 요약
 
@@ -543,5 +546,6 @@ sudo systemctl status chatbot      # active (running) 확인
 | 12 | EC2 배포, 실제 Gemini 확인 결과 반영 (모델 변경, 서비스 URL, 오류 로그, 답변 형식) | #18 | 1 |
 | 13 | 긴 글자(URL 등) 말풍선 줄바꿈 수정 | #21 | 1 |
 | 14 | GitHub Pages 공개, README 애니메이션 링크를 바로 열리는 주소로 변경 | #24 | 1 |
+| 15 | 작동 원리 애니메이션 단순화(장면별 실제 코드), 기능 요구 순서의 평가 준비 페이지 | #26 | 4 |
 
 각 단계의 상세 변경 내용과 확인 결과는 해당 PR 본문에 기록했습니다.
