@@ -200,6 +200,12 @@ Gemini는 이전 대화를 기억하지 않습니다. 그래서 질문할 때마
 
 `request_id`는 한 요청의 `ai_call_start`, `ai_call_success`/`ai_call_fail`, `db_save_fail`에 같은 값으로 찍혀 이 줄들을 묶어 줍니다. 저장에 성공하면 바로 다음 줄 `db_save_success`의 `chat_id`가 DB `chats` 표의 해당 행 번호입니다.
 
+실제 배포 서버(EC2)의 로그 (2026-12-17, `journalctl -u chatbot --since today | grep -E "request_received|ai_call|db_save" | tail -15`):
+
+![서버 로그](docs/images/server_log.webp)
+
+질문 한 번에 `request_received` → `ai_call_start` → `ai_call_success` → `db_save_success` 4줄이 남습니다. 마지막 요청의 `chat_id=11`은 위 DB 확인 가이드 캡처의 11번 대화와 같은 대화이고, `history=0→1→2→3`은 이전 대화가 하나씩 더 함께 전달되는 것을 보여 줍니다.
+
 ### 오류 응답
 
 `/api/*` 경로의 오류는 `{"error": 코드, "message": 안내 문구}` 형식으로 돌아오고, 채팅 화면에 `안내 문구 (error: 코드)`로 표시됩니다.
@@ -360,14 +366,23 @@ python -m scripts.check_logs alice
 
 `scripts/check_logs.sql`은 최근 대화 20개(사용자, 시각, 질문, 응답)와 사용자별 대화 수를 조회합니다.
 
-실행 결과 예시 (`python -m scripts.check_logs`):
+EC2에서는 가상환경의 파이썬으로 실행합니다(`sqlite3` 명령어는 기본 설치되어 있지 않음).
 
+```bash
+cd ~/codyssey_B7-1
+venv/bin/python -m scripts.show_tables   # 표 구조와 줄 수
+venv/bin/python -m scripts.check_logs    # 최근 대화 20개, 사용자별 대화 수
 ```
-chat_id | username | created_at | question | answer
-------------------------------------------------------------
-3 | alice | 2026-12-07 10:26:34 | 내가 방금 뭘 물어봤지? | 직전에 ...
-2 | alice | 2026-12-07 10:26:34 | 로그 보는 법 | ...
-```
+
+실제 배포 서버(EC2)에서 실행한 결과 (2026-12-17):
+
+`show_tables`: 표 2개(`users`, `chats`)와 칸, 줄 수
+
+![show_tables 실행 결과](docs/images/show_tables.png)
+
+`check_logs`: 최근 대화(누가·언제·질문·답)와 사용자별 대화 수
+
+![check_logs 실행 결과](docs/images/check_logs.webp)
 
 ## 실행 방법 (로컬)
 
@@ -518,6 +533,8 @@ sudo systemctl status chatbot      # active (running) 확인
 | #25 | `develop` → `main` | 릴리스 v6 |
 | #26 | `docs/animation-simple` | 애니메이션을 14장면·실제 코드 설명으로 교체, 평가 준비 페이지 추가, README 로그 추적 설명 정정 |
 | #27 | `develop` → `main` | 릴리스 v7 |
+| #28 | `docs/evidence-captures` | EC2 실행 결과 캡처(show_tables, check_logs, 서버 로그) 추가 |
+| #29 | `develop` → `main` | 릴리스 v8 |
 
 ## 팀 구성원 역할 및 개인별 작업 요약
 
@@ -547,5 +564,6 @@ sudo systemctl status chatbot      # active (running) 확인
 | 13 | 긴 글자(URL 등) 말풍선 줄바꿈 수정 | #21 | 1 |
 | 14 | GitHub Pages 공개, README 애니메이션 링크를 바로 열리는 주소로 변경 | #24 | 1 |
 | 15 | 작동 원리 애니메이션 단순화(장면별 실제 코드), 기능 요구 순서의 평가 준비 페이지 | #26 | 4 |
+| 16 | EC2에서 DB 확인 스크립트와 서버 로그를 실행한 결과 캡처를 문서에 첨부 | #28 | 1 |
 
 각 단계의 상세 변경 내용과 확인 결과는 해당 PR 본문에 기록했습니다.
