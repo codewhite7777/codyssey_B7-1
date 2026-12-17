@@ -631,6 +631,26 @@ DATABASE_PATH=chatbot.db</pre><p class="note">cp .env.example .env 후 값 입�
           "</div>" },
     ],
   },
+  {
+    t: "질문 → AI → 저장 → 응답",
+    pages: [
+      { t: "한 함수 안의 네 단계", say: "<b>chat_api()</b> 하나가 위에서 아래로 차례대로 처리합니다. 단계마다 <b>로그</b>를 남기고, 어느 단계에서든 문제가 생기면 그 자리에서 <b>오류 JSON</b>을 돌려주고 끝냅니다.",
+        html: FLOW(["질문 수신", "AI API 호출", "대화 로그 저장", "응답 반환"]) +
+          CODE("app/chat.py:75-122 (단계 주석만)", [[75, "    # 1. 로그인 확인", 1], [null], [80, "    # 2. 입력 검증", 1], [null], [91, "    # 3. AI 호출 (최근 대화를 함께 보내 문맥 유지)", 1], [null], [108, "    # 4. DB 저장 (실패해도 이미 받은 답변은 사용자에게 보여준다)", 1], [null], [122, '    return {"chat_id": chat_id, "answer": answer}', 1]]) },
+      { t: "① 질문 수신 · 입력 검증", say: "로그인을 확인한 뒤, 앞뒤 공백을 지운 질문이 <b>비었거나 1000자를 넘으면</b> 400으로 돌려보냅니다. AI를 부르기 전에 걸러서 쓸데없는 호출을 막습니다.",
+        html: FLOW(['<code>{"message": "…"}</code>', "공백 제거 후 검사", "통과하면 다음 단계"]) +
+          CODE("app/chat.py:81-89", [[81, "    message = body.message.strip()", 1], [82, "    if not message:", 1], [83, '        logger.warning("input_invalid user_id=%s reason=empty", user_id)'], [84, '        return error_response("EMPTY_MESSAGE", "질문을 입력해 주세요.", 400)'], [85, "    if len(message) > MESSAGE_MAX_LENGTH:", 1], [86, '        logger.warning("input_invalid user_id=%s reason=too_long length=%d", user_id, len(message))'], [87, "        return error_response("], [88, '            "MESSAGE_TOO_LONG", f"질문은 {MESSAGE_MAX_LENGTH}자 이하로 입력해 주세요.", 400'], [89, "        )"]]) },
+      { t: "② AI API 호출 · 이전 대화와 함께", say: "Gemini는 이전 대화를 기억하지 못합니다. 그래서 내 <b>최근 대화 5개</b>를 꺼내 새 질문과 함께 보냅니다. API 키는 <b>서버의 요청 헤더</b>에만 들어갑니다.",
+        html: FLOW(["내 최근 대화 5개 조회", "질문과 함께 Gemini로", "답변 텍스트 받기"]) +
+          '<div class="stk">' +
+          CODE("app/chat.py:93, 97", [[93, "    history = get_recent_history(conn, user_id)", 1], [null], [97, "        answer = await ask_gemini(message, history)", 1]]) +
+          CODE("app/ai.py:46, 50-58", [[46, '        "contents": build_contents(question, history),', 1], [null], [50, "        async with httpx.AsyncClient(timeout=AI_TIMEOUT_SECONDS) as client:"], [51, "            response = await client.post("], [52, "                url,"], [53, '                headers={"x-goog-api-key": GEMINI_API_KEY},', 1], [54, "                json=payload,"], [55, "            )"], [null], [58, '        answer = data["candidates"][0]["content"]["parts"][0]["text"]', 1]]) +
+          "</div>" },
+      { t: "③ 저장 → ④ 응답", say: "답을 받으면 <b>user_id와 함께</b> chats 테이블에 저장한 뒤 돌려줍니다. 저장이 실패해도 이미 받은 답은 버리지 않고 <b>사용자에게 보여주며</b>, 실패는 로그에 남깁니다.",
+        html: FLOW(["질문 + 답변 INSERT", "실패하면 로그만 남김", "<code>{chat_id, answer}</code> 반환"]) +
+          CODE("app/chat.py:109-122", [[109, "    chat_id = None"], [110, "    try:"], [111, "        cur = conn.execute("], [112, '            "INSERT INTO chats (user_id, question, answer) VALUES (?, ?, ?)",', 1], [113, "            (user_id, message, answer),", 1], [114, "        )"], [115, "        conn.commit()"], [116, "        chat_id = cur.lastrowid"], [117, '        logger.info("db_save_success user_id=%s chat_id=%s", user_id, chat_id)'], [118, "    except sqlite3.Error as e:"], [119, "        conn.rollback()"], [120, '        logger.error("db_save_fail user_id=%s request_id=%s error=%s", user_id, request_id, e)', 1], [121, ""], [122, '    return {"chat_id": chat_id, "answer": answer}', 1]]) },
+    ],
+  },
 ];
 
 // ---------- 시스템 구조 그림 ----------
