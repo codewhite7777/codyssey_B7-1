@@ -604,6 +604,33 @@ DATABASE_PATH=chatbot.db</pre><p class="note">cp .env.example .env 후 값 입�
           CODE("app/static/chat.js:17-18, 29-36", [[17, 'form.addEventListener("submit", async (event) => {'], [18, "  event.preventDefault(); // 페이지 새로고침 없이 처리", 1], [null], [29, '    const response = await fetch("/api/chat", {', 1], [30, '      method: "POST",'], [31, '      headers: { "Content-Type": "application/json" },'], [32, "      body: JSON.stringify({ message }),"], [33, "    });"], [34, "    const data = await response.json().catch(() => ({}));"], [35, "    if (response.ok) {"], [36, "      pending.textContent = data.answer;", 1]]) },
     ],
   },
+  {
+    t: "인증과 접근 제어",
+    pages: [
+      { t: "왜 로그인이 필요한가", say: "대화 기록은 <b>사람마다 따로</b> 쌓여야 합니다. 그러려면 요청마다 <b>누가 보냈는지</b> 알아야 하고, 모르는 사람은 막아야 합니다.",
+        html: `<div class="cases">
+          <div style="--d:.1s"><b>저장할 때</b><span>질문과 답변을 누구의 대화로 남길지 정해야 합니다.</span></div>
+          <div style="--d:.4s"><b>보여줄 때</b><span>내 대화만 보이고, 남의 대화는 보이지 않아야 합니다.</span></div>
+          <div style="--d:.7s"><b>AI를 부를 때</b><span>로그인하지 않은 요청이 Gemini를 부르지 못하게 막아야 합니다.</span></div>
+        </div>` },
+      { t: "로그인 · 쿠키에 user_id 남기기", say: "비밀번호를 <b>같은 salt로 해시해 비교</b>하고, 맞으면 세션에 <b>user_id</b>를 넣습니다. 세션은 SECRET_KEY로 서명된 <b>쿠키</b>로 브라우저에 저장됩니다.",
+        html: FLOW(["아이디 · 비밀번호 입력", "해시로 비교", "쿠키에 <code>user_id</code> 저장"]) +
+          '<div class="stk">' +
+          CODE("app/auth.py:109-112, 120-121", [[109, "    row = conn.execute("], [110, '        "SELECT id, password_hash FROM users WHERE username = ?", (username.strip(),)'], [111, "    ).fetchone()"], [112, '    if row is None or not verify_password(password, row["password_hash"]):', 1], [null], [120, '    request.session["user_id"] = row["id"]', 1], [121, '    return RedirectResponse("/chat", status_code=303)']]) +
+          CODE("app/main.py:48", [[48, "app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY)", 1]]) +
+          "</div>" },
+      { t: "요청마다 누구인지 확인", say: "브라우저는 요청마다 쿠키를 함께 보냅니다. <b>get_current_user</b>가 쿠키에서 user_id를 꺼내 사용자를 찾고, 없으면 <b>None</b>을 돌려줍니다.",
+        html: FLOW(["요청과 함께 쿠키 도착", "<code>user_id</code> 꺼내기", "사용자 행 또는 None"]) +
+          CODE("app/auth.py:42-47", [[42, "def get_current_user(request: Request, conn: sqlite3.Connection = Depends(get_db)):"], [43, '    """세션에 user_id 가 있으면 해당 사용자 행을, 없으면 None 을 돌려준다."""'], [44, '    user_id = request.session.get("user_id")', 1], [45, "    if user_id is None:"], [46, "        return None", 1], [47, '    return conn.execute("SELECT id, username FROM users WHERE id = ?", (user_id,)).fetchone()', 1]]) },
+      { t: "막는 방식 · 화면은 이동, API는 401", say: "user가 None이면 막습니다. <b>화면</b>은 사람이 보므로 <b>로그인 페이지로 이동</b>시키고, <b>API</b>는 chat.js가 읽으므로 <b>401 JSON</b>으로 알립니다. AI 호출 전에 막으므로 Gemini는 불리지 않습니다.",
+        html: '<div class="stk">' +
+          FLOW(["<code>GET /chat</code> · 로그인 안 함", "user is None", "303 → /login 이동"]) +
+          CODE("app/chat.py:55-56", [[55, "    if user is None:"], [56, '        return RedirectResponse("/login", status_code=303)', 1]]) +
+          FLOW(["<code>POST /api/chat</code> · 로그인 안 함", "user is None", "401 LOGIN_REQUIRED"]) +
+          CODE("app/chat.py:76-78", [[76, "    if user is None:"], [77, '        logger.warning("auth_required path=%s", request.url.path)'], [78, '        return error_response("LOGIN_REQUIRED", "로그인이 필요합니다.", 401)', 1]]) +
+          "</div>" },
+    ],
+  },
 ];
 
 // ---------- 시스템 구조 그림 ----------
