@@ -39,7 +39,7 @@
   .ov .who li { display: grid; grid-template-columns: 140px 1fr; gap: 12px; font-size: 18px; line-height: 1.6; word-break: keep-all; }
   .ov .who span { color: #374151; }
   .ov .flow { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 30px; counter-reset: st; }
-  .ov .flow li { position: relative; background: #f3f4f6; border-radius: 10px; padding: 30px 10px 14px; text-align: center; font-size: 16px; line-height: 1.45; word-break: keep-all; counter-increment: st; }
+  .ov .flow li { position: relative; display: flex; align-items: center; justify-content: center; background: #f3f4f6; border-radius: 10px; padding: 30px 10px 14px; text-align: center; font-size: 16px; line-height: 1.45; word-break: keep-all; counter-increment: st; }
   .ov .flow li::before { content: counter(st); position: absolute; top: 8px; left: 0; right: 0; font-size: 12px; font-weight: 700; color: var(--on); }
   .ov .flow li + li::after { content: "→"; position: absolute; left: -22px; top: 50%; transform: translateY(-50%); color: #9ca3af; font-size: 16px; }
 
@@ -56,6 +56,8 @@
   .ln { fill: none; stroke: #c3c8d0; stroke-width: 2; }
   .ln.dash { stroke-dasharray: 5 5; }
   .ln.run { stroke: var(--on); stroke-width: 3; }
+  .gate { fill: #fff; stroke: #6b7280; stroke-width: 1.5; }
+  .elb { font-size: 12px; font-weight: 700; fill: var(--muted); text-anchor: middle; }
   .tag rect { fill: var(--on); }
   .tag text { fill: #fff; font-size: 14px; font-weight: 700; text-anchor: middle; }
   .pop { animation: pop .45s ease; }
@@ -302,9 +304,11 @@ const SCENES = [
     arch: [
       // 설정: 구성 요소를 하나씩 놓는다. show: 새로 놓는 상자, edges: 새로 잇는 선
       { ph: "설정", t: "브라우저", show: ["browser"], edges: [],
-        say: "사용자가 보는 채팅 화면입니다. 브라우저는 FastAPI 서버하고만 통신합니다." },
-      { ph: "설정", t: "EC2 · main.py", show: ["ec2", "main"], edges: ["bm"],
-        say: "EC2 서버에서 uvicorn이 <b>main.py</b>의 FastAPI 앱을 8000번 포트로 실행합니다. main.py는 세션과 라우터를 연결하고, 시작할 때 DB 표를 준비합니다." },
+        say: "사용자가 보는 채팅 화면입니다. 주소 <b>13.125.25.189:8000</b>으로 서버에 요청을 보냅니다." },
+      { ph: "설정", t: "EC2 · uvicorn", show: ["ec2", "uvicorn"], edges: ["bu"],
+        say: "<b>EC2</b>는 AWS에 있는, 인터넷에 연결된 서버 컴퓨터입니다. AWS <b>보안 그룹</b>에서 8000번 포트를 열어 두었기 때문에, 인터넷의 브라우저 요청이 EC2 안으로 들어옵니다. 그 요청은 8000번 포트에서 기다리는 <b>uvicorn</b>이 받습니다." },
+      { ph: "설정", t: "main.py", show: ["main"], edges: ["um"],
+        say: "uvicorn은 받은 요청을 <b>main.py</b>의 FastAPI 앱에 넘깁니다. main.py는 세션과 라우터를 연결하고, 시작할 때 DB 표를 준비합니다." },
       { ph: "설정", t: "auth.py", show: ["auth"], edges: ["ma"],
         say: "<b>회원가입 · 로그인 · 로그아웃</b>을 맡습니다. 비밀번호는 해시로 바꿔 저장하고, 로그인하면 세션에 user_id를 넣습니다." },
       { ph: "설정", t: "chat.py", show: ["chat"], edges: ["mc"],
@@ -316,15 +320,15 @@ const SCENES = [
       { ph: "설정", t: ".env · config.py", show: ["env"], edges: ["ea"],
         say: "API 키와 SECRET_KEY 같은 설정은 <b>.env</b>에 두고, <b>config.py</b>가 읽어서 각 파일에 넘깁니다." },
       // 처리: 질문 하나가 놓인 구조를 지나간다. trips: [지나가는 선(!는 반대 방향), 꼬리표 글자], on: 일하는 상자
-      { ph: "처리", t: "질문 보내기", trips: [[["bm", "mc"], "질문"]], on: ["browser", "main", "chat"],
-        say: "브라우저가 <b>POST /api/chat</b>로 질문을 보내면, main.py에 연결된 chat.py가 받습니다." },
+      { ph: "처리", t: "질문 보내기", trips: [[["bu", "um", "mc"], "질문"]], on: ["browser", "uvicorn", "main", "chat"],
+        say: "uvicorn이 받은 요청을 FastAPI 앱(main.py)에 넘깁니다. 앱은 켜질 때 <code>include_router</code>로 등록해 둔 주소 목록에서 <b>POST /api/chat</b>을 찾아, chat.py의 <b>chat_api()</b> 함수를 실행합니다." },
       { ph: "처리", t: "이전 대화 꺼내기", trips: [[["cd", "df"], "user_id로 조회"], [["!df", "!cd"], "최근 5개"]], on: ["chat", "db", "file"],
         say: "chat.py가 db.py를 통해 이 사용자의 <b>최근 대화 5개</b>를 꺼냅니다." },
       { ph: "처리", t: "Gemini에 묻기", trips: [[["ca", "ag"], "질문 + 이전 대화"], [["!ag", "!ca"], "답변"]], on: ["chat", "ai", "gemini"],
         say: "chat.py가 이전 대화와 질문을 ai.py에 넘기고, ai.py가 <b>Gemini</b>에 보내 답을 받습니다." },
       { ph: "처리", t: "저장하기", trips: [[["cd", "df"], "질문 + 답변"]], on: ["chat", "db", "file"],
         say: "받은 질문과 답을 <b>chats 표</b>에 한 줄로 저장합니다." },
-      { ph: "처리", t: "답 보내기", trips: [[["!mc", "!bm"], "답변"]], on: ["chat", "main", "browser"],
+      { ph: "처리", t: "답 보내기", trips: [[["!mc", "!um", "!bu"], "답변"]], on: ["chat", "main", "uvicorn", "browser"],
         say: "chat.py가 답을 JSON으로 돌려주고, 브라우저가 <b>새로고침 없이</b> 화면에 표시합니다." },
     ],
   },
@@ -597,11 +601,20 @@ DATABASE_PATH=chatbot.db</pre><p class="note">cp .env.example .env 후 값 입�
           <div style="--d:.7s"><b>준비물 넣어 주기</b><span><code>Depends</code>로 로그인 사용자와 DB 연결을 함수에 넣어 줍니다.</span></div>
           <div style="--d:1s"><b>응답 변환</b><span>함수가 돌려준 dict를 JSON 응답으로 바꿉니다.</span></div>
         </div>` },
-      { t: "라우팅 · 주소마다 함수 정하기", say: "주소와 메서드마다 실행할 함수를 정해 둡니다. <b>main.py</b>가 auth · chat 라우터를 앱에 연결해 두면, 요청이 올 때 맞는 함수가 실행됩니다.",
-        html: FLOW(["브라우저가 <code>GET /chat</code> 요청", "main.py에 연결된 chat 라우터", "<code>chat_page()</code> 실행"]) +
+      { t: "라우팅 · 주소 목록에서 함수 찾기", say: "서버가 켜질 때 main.py의 <b>include_router</b>가 auth.py · chat.py의 주소를 앱의 <b>주소 목록</b>에 등록합니다. 요청이 오면 앱은 <b>방식 + 주소</b>로 이 목록에서 함수를 찾아 실행합니다.",
+        html: FLOW(["<code>POST /api/chat</code> 도착", "주소 목록에서 찾기", "chat.py의 <code>chat_api()</code> 실행"]) +
           '<div class="stk">' +
-          CODE("app/main.py:50-53", [[50, "# 회원가입 / 로그인 / 로그아웃 라우트"], [51, "app.include_router(auth.router)", 1], [52, "# 채팅 화면 / 채팅 API 라우트"], [53, "app.include_router(chat.router)", 1]]) +
-          CODE("app/chat.py:48-49, 64-65", [[48, '@router.get("/chat", response_class=HTMLResponse)', 1], [49, "def chat_page("], [null], [64, '@router.post("/api/chat")', 1], [65, "async def chat_api("]]) +
+          `<table class="api">
+          <tr><th>방식</th><th>주소</th><th>실행할 함수</th><th>등록한 파일</th></tr>
+          <tr><td>GET</td><td>/</td><td>index()</td><td>main.py</td></tr>
+          <tr><td>GET · POST</td><td>/signup</td><td>signup_page() · signup()</td><td>auth.py</td></tr>
+          <tr><td>GET · POST</td><td>/login</td><td>login_page() · login()</td><td>auth.py</td></tr>
+          <tr><td>POST</td><td>/logout</td><td>logout()</td><td>auth.py</td></tr>
+          <tr><td>GET</td><td>/chat</td><td>chat_page()</td><td>chat.py</td></tr>
+          <tr class="hl"><td>POST</td><td>/api/chat</td><td>chat_api()</td><td>chat.py</td></tr>
+          <tr><td>GET</td><td>/api/me/chats</td><td>my_chats_api()</td><td>chat.py</td></tr>
+        </table>` +
+          CODE("app/main.py:51, 53", [[51, "app.include_router(auth.router)", 1], [53, "app.include_router(chat.router)", 1]]) +
           "</div>" },
       { t: "요청과 응답", say: "요청 본문 JSON은 <b>ChatRequest</b> 모양인지 자동으로 검사되어 body로 들어옵니다. 함수가 돌려준 <b>dict는 JSON 응답</b>이 됩니다. 모양이 틀리면 422로 거절합니다.",
         html: FLOW(['<code>{"message": "…"}</code> 도착', "ChatRequest로 검사 · 변환", "dict를 돌려주면 JSON 응답"]) +
@@ -730,20 +743,21 @@ DATABASE_PATH=chatbot.db</pre><p class="note">cp .env.example .env 후 값 입�
 
 // ---------- 시스템 구조 그림 ----------
 const BOX = {
-  browser: [20, 200, 120, 70, "채팅 화면", "브라우저"],
-  main: [200, 200, 130, 70, "서버 입구", "main.py"],
-  auth: [400, 80, 130, 70, "로그인 담당", "auth.py"],
-  chat: [400, 200, 130, 70, "채팅 담당", "chat.py"],
-  ai: [600, 200, 130, 70, "AI 연결", "ai.py"],
-  db: [400, 340, 130, 70, "DB 연결", "db.py"],
-  file: [600, 340, 130, 70, "대화 저장 파일", "chatbot.db"],
-  env: [600, 80, 130, 70, "설정 (.env)", "config.py"],
-  gemini: [790, 200, 120, 70, "Gemini", "외부 AI"],
+  browser: [15, 200, 115, 70, "채팅 화면", "브라우저"],
+  uvicorn: [190, 200, 115, 70, "요청 창구", "uvicorn :8000"],
+  main: [335, 200, 110, 70, "서버 입구", "main.py"],
+  auth: [475, 80, 120, 70, "로그인 담당", "auth.py"],
+  chat: [475, 200, 120, 70, "채팅 담당", "chat.py"],
+  ai: [625, 200, 120, 70, "AI 연결", "ai.py"],
+  db: [475, 340, 120, 70, "DB 연결", "db.py"],
+  file: [625, 340, 120, 70, "대화 저장 파일", "chatbot.db"],
+  env: [625, 80, 120, 70, "설정 (.env)", "config.py"],
+  gemini: [795, 200, 120, 70, "Gemini", "외부 AI"],
 };
 const EDGE = { // 선이 지나는 점들
-  bm: [[140, 235], [200, 235]], ma: [[265, 200], [265, 115], [400, 115]], mc: [[330, 235], [400, 235]],
-  ca: [[530, 235], [600, 235]], ag: [[730, 235], [790, 235]], cd: [[465, 270], [465, 340]],
-  df: [[530, 375], [600, 375]], ea: [[665, 150], [665, 200]],
+  bu: [[130, 235], [190, 235]], um: [[305, 235], [335, 235]], ma: [[390, 200], [390, 115], [475, 115]], mc: [[445, 235], [475, 235]],
+  ca: [[595, 235], [625, 235]], ag: [[745, 235], [795, 235]], cd: [[535, 270], [535, 340]],
+  df: [[595, 375], [625, 375]], ea: [[685, 150], [685, 200]],
 };
 function drawArch(steps, k) {
   const cur = steps[k], shown = new Set(), lines = new Set(), fresh = new Set(cur.show || []);
@@ -754,11 +768,14 @@ function drawArch(steps, k) {
   let s = '<svg class="arch" viewBox="0 0 930 450" role="img" aria-label="시스템 구조 그림"><defs>' +
     '<marker id="ah" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,1 L11,6 L0,11 z" fill="#2563eb"/></marker>' +
     '<marker id="ahg" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,1 L11,6 L0,11 z" fill="#c3c8d0"/></marker></defs>';
-  if (shown.has("ec2")) s += '<g class="ec2' + (fresh.has("ec2") ? " pop" : "") + '"><rect x="170" y="40" width="590" height="395" rx="16"/><text x="188" y="66">AWS EC2 · uvicorn :8000</text></g>';
+  if (shown.has("ec2")) s += '<g class="ec2' + (fresh.has("ec2") ? " pop" : "") + '"><rect x="165" y="40" width="600" height="395" rx="16"/><text x="183" y="66">AWS EC2 서버 · 13.125.25.189</text></g>';
   for (const e of lines) {
     const cls = go.has(e) ? "ln run" : (cur.edges || []).includes(e) ? "ln pop" : "ln";
     s += '<polyline class="' + cls + (e === "ea" ? " dash" : "") + '" points="' + pts(EDGE[e]) + '" marker-end="url(#' + (go.has(e) ? "ah" : "ahg") + ')"/>';
   }
+  if (lines.has("bu")) s += '<text class="elb" x="148" y="223">HTTP</text>' +
+    '<rect class="gate" x="161" y="221" width="8" height="28" rx="3"/>' +
+    '<text class="elb" x="160" y="268">보안 그룹</text><text class="elb" x="160" y="283">8000 허용</text>';
   for (const [id, [x, y, w, h, t, sub]] of Object.entries(BOX)) {
     if (!shown.has(id)) continue;
     const c = fresh.has(id) || on.has(id) ? " on" : "";
