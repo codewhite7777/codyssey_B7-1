@@ -133,7 +133,8 @@
   .cases { display: grid; gap: 10px; }
   .cases div { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; animation: pop .4s ease var(--d) both; }
   .cases b { display: block; font-size: 16px; margin-bottom: 4px; }
-  .cases span { font-size: 14.5px; color: #374151; }
+  .cases span { font-size: 14.5px; color: #374151; word-break: keep-all; }
+  .cases code { font: 0.92em ui-monospace, Menlo, Consolas, monospace; background: #f3f4f6; border-radius: 5px; padding: 1px 5px; }
 
   /* 팀 역할 */
   .person { border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
@@ -588,6 +589,14 @@ DATABASE_PATH=chatbot.db</pre><p class="note">cp .env.example .env 후 값 입�
   {
     t: "FastAPI 웹 구성",
     pages: [
+      { t: "FastAPI가 하는 일", say: "FastAPI는 <b>파이썬으로 웹 서버를 만드는 도구</b>입니다. 요청을 받으면 위 네 가지를 대신 해 주고, 나는 <b>함수 안의 업무 내용</b>만 씁니다. 연결을 받아 넘겨주는 창구는 <b>uvicorn</b>입니다.",
+        html: FLOW(["브라우저 요청", "FastAPI", "내가 쓴 함수", "JSON · HTML 응답"]) +
+          `<div class="cases two">
+          <div style="--d:.1s"><b>주소와 함수 연결</b><span><code>@router.post("/api/chat")</code>을 붙인 함수가 그 주소를 처리합니다.</span></div>
+          <div style="--d:.4s"><b>입력 검사</b><span><code>ChatRequest</code> 모양과 다르면 함수 실행 전에 422로 거절합니다.</span></div>
+          <div style="--d:.7s"><b>준비물 넣어 주기</b><span><code>Depends</code>로 로그인 사용자와 DB 연결을 함수에 넣어 줍니다.</span></div>
+          <div style="--d:1s"><b>응답 변환</b><span>함수가 돌려준 dict를 JSON 응답으로 바꿉니다.</span></div>
+        </div>` },
       { t: "라우팅 · 주소마다 함수 정하기", say: "주소와 메서드마다 실행할 함수를 정해 둡니다. <b>main.py</b>가 auth · chat 라우터를 앱에 연결해 두면, 요청이 올 때 맞는 함수가 실행됩니다.",
         html: FLOW(["브라우저가 <code>GET /chat</code> 요청", "main.py에 연결된 chat 라우터", "<code>chat_page()</code> 실행"]) +
           '<div class="stk">' +
