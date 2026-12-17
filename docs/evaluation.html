@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 챗봇 평가 준비</title>
+<!-- 과제 기능 요구사항 순서로: 원문 → 어떻게 만들었나 → 근거 코드 → 보여 줄 것 → 예상 질문 → 애니메이션 장면.
+     근거 코드는 저장소 파일에서 줄 번호 그대로 복사했습니다. 파일 하나로 동작합니다. -->
+<style>
+  :root { --ink: #1f2328; --muted: #6b7280; --line: #e5e7eb; --on: #2563eb; --onbg: #eef3ff; --ok: #15803d; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: var(--ink); background: #f7f7f8; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 30px; margin: 0 0 10px; }
+  .lead { font-size: 17px; line-height: 1.7; margin: 0 0 14px; color: #374151; word-break: keep-all; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 15px; margin-bottom: 28px; }
+  a { color: var(--on); text-decoration: none; } a:hover { text-decoration: underline; }
+  .toc { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 22px; margin-bottom: 40px; }
+  .toc h3 { margin: 0 0 10px; font-size: 15px; color: var(--muted); }
+  .toc ol { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 28px; }
+  .toc li { padding: 4px 0; font-size: 15px; break-inside: avoid; }
+  .tn { display: inline-block; min-width: 40px; color: var(--muted); font-size: 13px; }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 28px 28px 22px; margin-bottom: 28px; scroll-margin-top: 16px; }
+  h2 { font-size: 23px; margin: 0 0 18px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; line-height: 1.35; }
+  .num { background: var(--onbg); color: var(--on); font-size: 14px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+  .ok { margin-left: auto; color: var(--ok); background: #f0fdf4; border: 1px solid #bbf7d0; font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 999px; }
+  .blk { margin-top: 22px; } .blk:first-of-type { margin-top: 0; }
+  h4 { margin: 0 0 8px; font-size: 13px; letter-spacing: .02em; color: var(--muted); font-weight: 700; }
+  .orig { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14.5px; line-height: 1.7; }
+  .blk p, .show li, details p { font-size: 16px; line-height: 1.8; word-break: keep-all; overflow-wrap: anywhere; }
+  .blk > p { margin: 0 0 10px; }
+  code { font: .86em ui-monospace, Menlo, Consolas, monospace; background: #eceef1; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; word-break: normal; }
+  .show { margin: 0; padding-left: 22px; } .show li { margin-bottom: 6px; }
+  details { border: 1px solid var(--line); border-radius: 10px; padding: 0 16px; margin-bottom: 8px; }
+  summary { cursor: pointer; font-weight: 600; font-size: 16px; line-height: 1.6; padding: 11px 0; word-break: keep-all; }
+  details p { margin: 0 0 14px; }
+  .ani { margin: 0; font-size: 15px; line-height: 1.8; }
+  .tbl { width: 100%; border-collapse: collapse; margin: 6px 0 4px; font-size: 14px; }
+  .tbl th, .tbl td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; vertical-align: top; line-height: 1.55; word-break: keep-all; }
+  .tblwrap { overflow-x: auto; }
+  .tbl code { white-space: nowrap; }
+  .tbl th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  .code { background: #1f2328; border-radius: 10px; overflow: hidden; }
+  .code .cap { color: #9ca3af; font: 13px ui-monospace, Menlo, Consolas, monospace; padding: 9px 16px; border-bottom: 1px solid #343a42; overflow-wrap: anywhere; }
+  .code .body { overflow-x: auto; padding: 10px 0; }
+  .code .rows { display: inline-block; min-width: 100%; }
+  .code .ln { display: flex; font: 14px/1.65 ui-monospace, Menlo, Consolas, monospace; color: #d1d5db; white-space: pre; padding-right: 16px; }
+  .code .ln .no { flex: none; width: 44px; padding-right: 14px; text-align: right; color: #6b7280; user-select: none; }
+  .code .ln.key { background: rgba(37, 99, 235, .28); color: #fff; box-shadow: inset 3px 0 0 #60a5fa; }
+  .code .ln.gap { color: #6b7280; }
+  .top { text-align: right; margin-top: 10px; font-size: 13px; }
+  @media (max-width: 600px) {
+    .wrap { padding: 24px 14px 60px; }
+    h1 { font-size: 25px; } h2 { font-size: 20px; }
+    section { padding: 20px 16px 16px; }
+    .toc ol { columns: 1; }
+    .blk p, .show li, details p { font-size: 15px; }
+    .code .ln { font-size: 12.5px; } .code .ln .no { width: 36px; padding-right: 10px; }
+    .tbl { font-size: 13px; min-width: 520px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>AI 챗봇 평가 준비</h1>
+  <p class="lead">로그인한 사용자의 질문을 서버가 최근 대화 5개와 함께 Gemini에 보내고, 답을 같은 화면에 보여 준 뒤, 누가 언제 무엇을 물었는지 DB와 서버 로그에 남기는 FastAPI 웹 서비스입니다. 과제의 기능 요구사항 순서대로 원문, 구현 방식, 근거 코드, 평가 때 보여 줄 것, 예상 질문을 정리했습니다.</p>
+  <div class="links">
+    <a href="http://13.125.25.189:8000">서비스 http://13.125.25.189:8000</a>
+    <a href="https://github.com/codewhite7777/codyssey_B7-1">GitHub 저장소</a>
+    <a href="./animation.html">작동 원리 애니메이션</a>
+  </div>
+  <nav class="toc"><h3>목차</h3><ol><li><a href="#req1"><span class="tn">1</span>웹 UI</a></li><li><a href="#req2"><span class="tn">2</span>사용자 인증 및 접근 제어</a></li><li><a href="#req3"><span class="tn">3</span>AI 챗봇 처리</a></li><li><a href="#req4"><span class="tn">4</span>대화 로그 저장 및 조회/추적</a></li><li><a href="#req5"><span class="tn">5</span>운영 및 유지보수</a></li><li><a href="#req6"><span class="tn">6</span>배포 및 접근성</a></li><li><a href="#req7"><span class="tn">7</span>협업 및 형상관리</a></li><li><a href="#env"><span class="tn">환경</span>개발 환경</a></li><li><a href="#rule1"><span class="tn">제약</span>민감정보 및 설정 관리</a></li><li><a href="#rule2"><span class="tn">제약</span>운영 안정성</a></li><li><a href="#rule3"><span class="tn">제약</span>협업 규칙</a></li></ol></nav>
+  
+<section id="req1">
+  <h2><span class="num">1</span>웹 UI (질문 입력 인터페이스)<span class="ok">충족</span></h2>
+  <div class="blk"><h4>과제 원문</h4><ul class="orig"><li>사용자가 질문을 입력할 수 있는 웹 페이지가 존재해야 한다.</li><li>질문 입력 후 응답이 같은 화면에서 확인 가능해야 한다. (형태 자유: 단일 페이지/페이지 전환 등)</li></ul></div>
+  <div class="blk"><h4>어떻게 만들었나</h4><p><code>GET /chat</code>을 받으면 <code>chat_page()</code>가 로그인한 사용자의 chats 행을 id 순서로 조회해 <code>chat.html</code> 템플릿에 넣고, 이전 대화가 그려진 HTML을 돌려줍니다.</p><p>질문을 보내면 <code>chat.js</code>의 submit 함수가 <code>preventDefault()</code>로 페이지 이동을 막고 <code>fetch()</code>로 <code>POST /api/chat</code>에 <code>{"message": 질문}</code>을 보냅니다. 응답이 200이면 JSON의 <code>answer</code>를 미리 붙여 둔 말풍선의 <code>textContent</code>에 넣으므로, 새로고침 없이 같은 화면에 답이 나타납니다.</p><p><code>textContent</code>는 글자를 그대로 넣기 때문에 답 속에 HTML이 있어도 실행되지 않습니다. 띄어쓰기 없는 긴 글자는 <code>style.css</code>의 <code>overflow-wrap: anywhere</code>로 말풍선 안에서 줄을 바꿉니다.</p></div>
+  <div class="blk"><h4>근거 코드</h4><div class="code"><div class="cap">app/static/chat.js:29-36</div><div class="body"><div class="rows"><div class="ln key"><span class="no">29</span><span>    const response = await fetch(&quot;/api/chat&quot;, {</span></div><div class="ln"><span class="no">30</span><span>      method: &quot;POST&quot;,</span></div><div class="ln"><span class="no">31</span><span>      headers: { &quot;Content-Type&quot;: &quot;application/json&quot; },</span></div><div class="ln"><span class="no">32</span><span>      body: JSON.stringify({ message }),</span></div><div class="ln"><span class="no">33</span><span>    });</span></div><div class="ln"><span class="no">34</span><span>    const data = await response.json().catch(() =&gt; ({}));</span></div><div class="ln"><span class="no">35</span><span>    if (response.ok) {</span></div><div class="ln key"><span class="no">36</span><span>      pending.textContent = data.answer;</span></div></div></div></div></div>
+  <div class="blk"><h4>평가 때 보여 줄 것</h4><ol class="show"><li>로그인 후 질문 입력 → 같은 화면에 <code>답변을 생성하고 있어요...</code> 말풍선이 뜬 뒤 답으로 바뀜</li><li>새로고침 → <code>chat_page()</code>가 DB에서 다시 읽어 이전 대화가 그대로 보임</li></ol></div>
+  <div class="blk"><h4>예상 질문</h4><details open><summary>FastAPI로 웹 서비스(라우팅, 요청/응답, 템플릿)를 어떻게 구성했나요?</summary><p><code>app/main.py</code>가 <code>include_router()</code>로 <code>auth.router</code>와 <code>chat.router</code>를 등록하고, 각 라우터의 <code>@router.get/post</code>가 주소마다 함수를 연결합니다. 화면 요청은 <code>TemplateResponse</code>로 Jinja2 HTML을, <code>/api/*</code>는 dict를 JSON으로 돌려줍니다. 요청 본문은 Pydantic <code>ChatRequest</code>가 검사하고, 형식이 틀리면 공통 처리기가 422 <code>INVALID_REQUEST</code>로 답합니다.</p></details><details><summary>답을 기다리는 중에 새로고침하면 대화가 사라지나요?</summary><p>사라지지 않습니다. 브라우저가 연결을 끊어도 서버의 <code>chat_api()</code>는 끝까지 실행되어 답을 받고 저장합니다. 질문과 답은 답을 받은 뒤 한 줄로 함께 INSERT되므로, 답이 오기 전에 새로고침하면 그 질문이 잠시 안 보였다가 저장 후 다시 새로고침하면 나타납니다.</p></details></div>
+  <div class="blk"><h4>작동 원리 애니메이션</h4><p class="ani"><a href="./animation.html#step-3">3. 질문 보내기</a> · <a href="./animation.html#step-10">10. 화면에 보여 주기</a></p></div>
+</section>
+<section id="req2">
+  <h2><span class="num">2</span>사용자 인증 및 접근 제어<span class="ok">충족</span></h2>
+  <div class="blk"><h4>과제 원문</h4><ul class="orig"><li>회원가입 및 로그인 기능이 정상 동작해야 한다.</li><li>인증 상태(로그인/비로그인)에 따라 접근 가능한 기능이 구분되어야 한다.</li><li>“챗봇 질문/응답 기능”은 로그인한 사용자만 사용할 수 있어야 한다.</li></ul></div>
+  <div class="blk"><h4>어떻게 만들었나</h4><p><code>signup()</code>은 아이디가 영문·숫자·_ 3~20자(<code>USERNAME_PATTERN</code>)가 아니거나 비밀번호가 8자 미만이면 400과 안내 문구를 돌려줍니다. 통과하면 <code>hash_password()</code>가 사용자마다 새 salt로 PBKDF2-SHA256을 200,000회 돌린 <code>salt$해시</code>만 users 표에 저장합니다.</p><p><code>login()</code>은 <code>verify_password()</code>로 입력값을 같은 salt로 다시 해시해 <code>compare_digest()</code>로 비교하고, 틀리면 401을 돌려줍니다(아이디 없음과 비밀번호 틀림을 구분하지 않음). 맞으면 <code>request.session["user_id"]</code>에 번호를 넣고, <code>SessionMiddleware</code>가 이를 <code>SECRET_KEY</code>로 서명한 쿠키로 브라우저에 저장합니다.</p><p>요청마다 <code>get_current_user()</code>가 쿠키의 user_id로 users 행을 찾고, 쿠키가 없거나 서명이 틀리면 None을 돌려줍니다. None이면 <code>GET /chat</code>은 <code>/login</code>으로 303 이동, <code>POST /api/chat</code>과 <code>GET /api/me/chats</code>는 401 <code>LOGIN_REQUIRED</code>를 돌려줍니다. 상단 메뉴도 <code>base.html</code>의 <code>{% if user %}</code>로 로그인 상태에 따라 다르게 그립니다.</p></div>
+  <div class="blk"><h4>근거 코드</h4><div class="code"><div class="cap">app/auth.py:42-47</div><div class="body"><div class="rows"><div class="ln"><span class="no">42</span><span>def get_current_user(request: Request, conn: sqlite3.Connection = Depends(get_db)):</span></div><div class="ln"><span class="no">43</span><span>    &quot;&quot;&quot;세션에 user_id 가 있으면 해당 사용자 행을, 없으면 None 을 돌려준다.&quot;&quot;&quot;</span></div><div class="ln key"><span class="no">44</span><span>    user_id = request.session.get(&quot;user_id&quot;)</span></div><div class="ln key"><span class="no">45</span><span>    if user_id is None:</span></div><div class="ln key"><span class="no">46</span><span>        return None</span></div><div class="ln"><span class="no">47</span><span>    return conn.execute(&quot;SELECT id, username FROM users WHERE id = ?&quot;, (user_id,)).fetchone()</span></div></div></div></div></div>
+  <div class="blk"><h4>평가 때 보여 줄 것</h4><ol class="show"><li>로그아웃 상태에서 주소창에 <code>/chat</code> 입력 → 로그인 화면으로 303 이동</li><li>회원가입 → 바로 <code>/chat</code>으로 이동, 상단 메뉴가 <code>○○님 · 채팅 · 로그아웃</code>으로 바뀜</li><li>틀린 비밀번호로 로그인 → <code>아이디 또는 비밀번호가 올바르지 않습니다.</code></li></ol></div>
+  <div class="blk"><h4>예상 질문</h4><details open><summary>회원가입/로그인과 접근 제어를 왜, 어떻게 적용했나요?</summary><p>대화를 사용자별로 저장하고 조회하려면 누가 질문했는지 알아야 하고, 비용이 드는 AI 호출을 가입한 사용자로 제한해야 하기 때문입니다. 로그인하면 서버가 서명한 쿠키에 user_id를 넣고, 요청마다 <code>get_current_user()</code>가 이를 읽어 비로그인이면 화면은 303 이동, API는 401로 막습니다.</p></details><details><summary>쿠키를 직접 고치면 다른 사람으로 로그인되나요?</summary><p>안 됩니다. 쿠키는 <code>SECRET_KEY</code>로 서명되어 있어 내용을 바꾸면 서명 검증에 실패하고 세션이 비게 됩니다. 그러면 <code>get_current_user()</code>가 None을 돌려주므로 비로그인과 똑같이 401로 막힙니다.</p></details><details><summary>비밀번호 찾기는 왜 없나요?</summary><p>과제 요구 범위가 회원가입과 로그인이기 때문입니다. 비밀번호 찾기를 넣으려면 이메일 수집, 메일 발송, 재설정 토큰과 만료 처리가 필요해 범위를 넘습니다.</p></details></div>
+  <div class="blk"><h4>작동 원리 애니메이션</h4><p class="ani"><a href="./animation.html#step-2">2. 로그인</a> · <a href="./animation.html#step-4">4. 로그인 확인</a></p></div>
+</section>
+<section id="req3">
+  <h2><span class="num">3</span>AI 챗봇 처리 (FastAPI 백엔드)<span class="ok">충족</span></h2>
+  <div class="blk"><h4>과제 원문</h4><ul class="orig"><li>서버가 사용자 질문을 수신하고, AI API를 호출하여 응답을 생성해야 한다.</li><li>AI API 호출은 서버에서 수행되어야 하며(키 노출 방지), 결과만 화면에 반환되어야 한다.</li><li>문맥 유지가 가능하도록, 최소한의 컨텍스트 구성 전략을 적용해야 한다. (예: 최근 N개의 대화, 같은 사용자/세션의 직전 Q/A 등)</li></ul></div>
+  <div class="blk"><h4>어떻게 만들었나</h4><p><code>POST /api/chat</code>을 맡은 <code>chat_api()</code>가 수신 로그 → 로그인 확인 → 입력 검사 → 최근 대화 조회 → <code>ask_gemini()</code> 호출 → chats 저장 → 응답 반환을 이 순서로 실행합니다.</p><p><code>ask_gemini()</code>는 <code>config.py</code>가 서버의 <code>.env</code>에서 읽은 <code>GEMINI_API_KEY</code>를 <code>x-goog-api-key</code> 헤더에 넣어 httpx로 Gemini에 POST합니다. 브라우저에는 <code>{"chat_id", "answer"}</code>만 돌아가므로 키와 Gemini 주소는 브라우저에 한 번도 전달되지 않습니다.</p><p>문맥 유지: <code>get_recent_history()</code>가 이 사용자의 chats를 id 내림차순으로 최대 5개(<code>RECENT_CHAT_LIMIT</code>) 가져와 오래된 순서로 뒤집고, <code>build_contents()</code>가 이를 user/model 차례의 대화로 만든 뒤 새 질문을 마지막 user로 붙여 보냅니다.</p></div>
+  <div class="blk"><h4>근거 코드</h4><div class="code"><div class="cap">app/ai.py:49-55</div><div class="body"><div class="rows"><div class="ln"><span class="no">49</span><span>    try:</span></div><div class="ln key"><span class="no">50</span><span>        async with httpx.AsyncClient(timeout=AI_TIMEOUT_SECONDS) as client:</span></div><div class="ln"><span class="no">51</span><span>            response = await client.post(</span></div><div class="ln"><span class="no">52</span><span>                url,</span></div><div class="ln key"><span class="no">53</span><span>                headers={&quot;x-goog-api-key&quot;: GEMINI_API_KEY},</span></div><div class="ln"><span class="no">54</span><span>                json=payload,</span></div><div class="ln"><span class="no">55</span><span>            )</span></div></div></div></div></div>
+  <div class="blk"><h4>평가 때 보여 줄 것</h4><ol class="show"><li>질문 하나를 한 뒤 <code>내가 방금 뭘 물어봤지?</code> → 직전 질문을 말함</li><li>브라우저 개발자 도구 Network 탭에서 <code>/api/chat</code> 클릭 → 요청은 <code>{"message"}</code>, 응답은 <code>{"chat_id", "answer"}</code>뿐이고 키가 없음</li></ol></div>
+  <div class="blk"><h4>예상 질문</h4><details open><summary>“질문 수신 → AI API 호출 → 응답 반환 → 대화 로그 저장” 파이프라인을 설명해 주세요.</summary><p><code>chat_api()</code> 한 함수가 순서대로 실행합니다. 질문을 받으면 <code>request_received</code>를 남기고, 로그인과 입력을 검사한 뒤 최근 5개 대화와 함께 <code>ask_gemini()</code>를 호출합니다(<code>ai_call_start</code> → <code>ai_call_success</code>). 답을 chats에 INSERT하고(<code>db_save_success</code>) <code>{"chat_id", "answer"}</code>를 돌려줍니다. 코드 순서로는 저장이 반환보다 먼저입니다.</p></details><details><summary>왜 최근 5개만 보내나요?</summary><p>Gemini는 이전 대화를 기억하지 않아 매번 함께 보내야 합니다. 전부 보내면 대화가 쌓일수록 요청이 커져 느려지고 비용이 늘어나므로, <code>RECENT_CHAT_LIMIT = 5</code>로 보내는 양의 상한을 정했습니다.</p></details><details><summary>답에 <code>**</code>나 <code>###</code> 같은 기호가 없는 이유는?</summary><p>화면은 답을 <code>textContent</code>로 글자 그대로 보여 주므로 마크다운 기호가 그대로 찍힙니다. 그래서 <code>ask_gemini()</code>가 <code>systemInstruction</code>으로 “마크다운 기호 없이 일반 문장으로” 답하도록 요청합니다.</p></details></div>
+  <div class="blk"><h4>작동 원리 애니메이션</h4><p class="ani"><a href="./animation.html#step-6">6. 이전 대화 꺼내기</a> · <a href="./animation.html#step-7">7. Gemini에 묻기</a> · <a href="./animation.html#step-11">11. 이어서 묻기</a></p></div>
+</section>
+<section id="req4">
+  <h2><span class="num">4</span>대화 로그 저장 및 조회/추적<span class="ok">충족</span></h2>
+  <div class="blk"><h4>과제 원문</h4><ul class="orig"><li>사용자 질문과 AI 응답이 DB에 누적 저장되어야 한다.</li><li>최소 추적 필드: 사용자 식별, 생성 시각, 질문, 응답</li><li>“사용자 기준 로그 조회/추적”이 가능해야 한다. (예: 내 로그 조회 API/화면, 관리자 조회 API/화면, 또는 확인용 쿼리/스크립트 제공)</li></ul></div>
+  <div class="blk"><h4>어떻게 만들었나</h4><p>chats 표의 칸은 <code>user_id</code>(users.id를 가리킴), <code>question</code>, <code>answer</code>, <code>created_at</code>(저장 시각 자동 기록)으로, 과제의 최소 필드 4개와 같습니다. <code>chat_api()</code>는 답을 받을 때마다 한 줄을 INSERT만 하고, 수정·삭제하는 코드는 없으므로 대화가 계속 쌓입니다.</p><p><code>GET /api/me/chats</code>의 <code>my_chats_api()</code>는 <code>WHERE user_id = 로그인 사용자</code>로 걸러 최신순으로 최대 <code>limit</code>개(기본 20, 1~100, 범위 밖이면 422)를 JSON으로 돌려줍니다. <code>scripts/check_logs.sql</code>은 users와 JOIN해 전체 최근 20개와 사용자별 대화 수를 조회합니다.</p><p>추적: 서버 로그의 <code>request_id</code>가 <code>ai_call_start</code>·<code>ai_call_success</code>/<code>ai_call_fail</code>·<code>db_save_fail</code>을 한 요청으로 묶고, <code>db_save_success</code>의 <code>chat_id</code>가 chats 표의 id와 연결됩니다.</p></div>
+  <div class="blk"><h4>근거 코드</h4><div class="code"><div class="cap">app/db.py:18-24</div><div class="body"><div class="rows"><div class="ln"><span class="no">18</span><span>CREATE TABLE IF NOT EXISTS chats (</span></div><div class="ln"><span class="no">19</span><span>    id         INTEGER PRIMARY KEY AUTOINCREMENT,</span></div><div class="ln key"><span class="no">20</span><span>    user_id    INTEGER NOT NULL REFERENCES users(id),</span></div><div class="ln key"><span class="no">21</span><span>    question   TEXT    NOT NULL,</span></div><div class="ln key"><span class="no">22</span><span>    answer     TEXT    NOT NULL,</span></div><div class="ln key"><span class="no">23</span><span>    created_at TEXT    NOT NULL DEFAULT (datetime(&#x27;now&#x27;, &#x27;localtime&#x27;))</span></div><div class="ln"><span class="no">24</span><span>);</span></div></div></div></div></div>
+  <div class="blk"><h4>평가 때 보여 줄 것</h4><ol class="show"><li>로그인한 채로 주소창에 <code>/api/me/chats</code> → 방금 한 질문·답·시각이 JSON으로 보임</li><li>서버의 <code>venv/bin/python -m scripts.check_logs</code> 결과 (SSH 필요 → 미리 캡처)</li></ol></div>
+  <div class="blk"><h4>예상 질문</h4><details open><summary>대화 로그를 누적 저장하고 사용자 기준으로 조회하는 설계를 설명해 주세요.</summary><p>질문과 답 한 쌍을 chats 표에 한 줄씩 쌓고, 각 줄에 <code>user_id</code>와 <code>created_at</code>을 함께 저장합니다. <code>user_id</code>가 users.id를 가리키는 1:N 관계라서 <code>WHERE user_id = ?</code>로 사용자별 기록을 꺼낼 수 있고, <code>/api/me/chats</code>가 로그인한 본인 것만 돌려줍니다.</p></details><details><summary>다른 사람의 대화를 볼 수 있나요?</summary><p>볼 수 없습니다. <code>/api/me/chats</code>의 user_id는 요청 파라미터가 아니라 서명된 세션에서 꺼내므로 사용자가 바꿀 수 없습니다.</p></details><details><summary>왜 SQLite인가요?</summary><p>과제가 권장하는 DB이고, 파일 하나(<code>chatbot.db</code>)라 별도 DB 서버나 비밀번호 없이 파이썬 표준 <code>sqlite3</code>로 연결할 수 있습니다. 평가자도 같은 파일을 <code>sqlite3</code>로 바로 열어 볼 수 있습니다.</p></details></div>
+  <div class="blk"><h4>작동 원리 애니메이션</h4><p class="ani"><a href="./animation.html#step-9">9. 저장하기</a> · <a href="./animation.html#step-13">13. 기록 확인하기</a></p></div>
+</section>
+<section id="req5">
+  <h2><span class="num">5</span>운영 및 유지보수 (로그/예외/입력 검증)<span class="ok">충족</span></h2>
+  <div class="blk"><h4>과제 원문</h4><ul class="orig"><li>서버 로그에 최소한 아래 이벤트가 남아야 한다: 요청 수신 / AI 호출 / AI 응답 수신(또는 실패) / DB 저장 성공·실패</li><li>AI API 실패/타임아웃 상황에서 서비스가 비정상 종료되지 않아야 한다.</li><li>사용자에게 오류가 발생했음을 알리는 응답(메시지/상태코드/안내)이 제공되어야 한다.</li><li>사용자 입력 검증 로직이 최소 1개 이상 존재해야 한다. (예: 빈 입력 차단, 길이 제한 등)</li></ul></div>
+  <div class="blk"><h4>어떻게 만들었나</h4><p>로그: <code>chat_api()</code>가 <code>request_received</code> → <code>ai_call_start</code> → <code>ai_call_success</code>(latency_ms) 또는 <code>ai_call_fail</code>(code, detail) → <code>db_save_success</code> 또는 <code>db_save_fail</code>을 <code>시각 레벨 이벤트 key=value</code> 형식으로 표준 출력에 남기고, 서버에서는 systemd 저널(<code>journalctl -u chatbot</code>)에 쌓입니다.</p><p>실패: <code>ask_gemini()</code>는 httpx 예외를 아래 표처럼 <code>AIError</code> 하나로 바꿉니다. <code>chat_api()</code>가 <code>except AIError</code>로 받아 <code>ai_call_fail</code>을 남기고 <code>{"error": 코드, "message": 안내}</code>를 반환하므로 프로세스는 종료되지 않습니다. DB 저장이 실패하면 rollback 후 <code>db_save_fail</code>을 남기고, 이미 받은 답은 <code>chat_id: null</code>로 그대로 돌려줍니다.</p><p>입력 검증: <code>strip()</code> 후 빈 질문이면 400 <code>EMPTY_MESSAGE</code>, 1000자 초과면 400 <code>MESSAGE_TOO_LONG</code>이고, 이때는 Gemini 호출과 저장을 하지 않습니다. 화면은 <code>chat.js</code>가 <code>안내 문구 (error: 코드)</code>로 표시합니다.</p>
+<div class="tblwrap"><table class="tbl"><tr><th>상황</th><th>잡는 예외</th><th>응답</th></tr>
+<tr><td>연결·전송·응답 읽기 중 한 단계가 15초 초과</td><td><code>httpx.TimeoutException</code></td><td>504 <code>AI_TIMEOUT</code></td></tr>
+<tr><td>Gemini가 4xx/5xx 응답 (키 오류, 과부하 등)</td><td><code>httpx.HTTPStatusError</code></td><td>502 <code>AI_ERROR</code></td></tr>
+<tr><td>Gemini 서버에 연결할 수 없음</td><td><code>httpx.RequestError</code></td><td>502 <code>AI_UNAVAILABLE</code></td></tr>
+<tr><td>답이 없거나 빈 답 (안전 필터 등)</td><td><code>KeyError</code>, <code>ValueError</code> 등</td><td>502 <code>AI_BAD_RESPONSE</code></td></tr>
+<tr><td>그 밖의 예상하지 못한 오류</td><td><code>Exception</code> (main.py 공통 처리기)</td><td>500 <code>INTERNAL_ERROR</code></td></tr>
+</table></div></div>
+  <div class="blk"><h4>근거 코드</h4><div class="code"><div class="cap">app/chat.py:96-104</div><div class="body"><div class="rows"><div class="ln"><span class="no">96</span><span>    try:</span></div><div class="ln"><span class="no">97</span><span>        answer = await ask_gemini(message, history)</span></div><div class="ln key"><span class="no">98</span><span>    except AIError as e:</span></div><div class="ln"><span class="no">99</span><span>        latency_ms = int((time.perf_counter() - started) * 1000)</span></div><div class="ln key"><span class="no">100</span><span>        logger.error(</span></div><div class="ln"><span class="no">101</span><span>            &quot;ai_call_fail request_id=%s code=%s latency_ms=%d detail=%s&quot;,</span></div><div class="ln"><span class="no">102</span><span>            request_id, e.code, latency_ms, e.detail,</span></div><div class="ln"><span class="no">103</span><span>        )</span></div><div class="ln key"><span class="no">104</span><span>        return error_response(e.code, e.message, e.status_code)</span></div></div></div></div></div>
+  <div class="blk"><h4>평가 때 보여 줄 것</h4><ol class="show"><li>Gemini 오류 시 화면에 <code>안내 문구 (error: 코드)</code> 말풍선이 뜨고, 이어서 보낸 질문에는 정상으로 답이 오는 모습. 타임아웃을 직접 보이려면 서버 <code>.env</code>의 <code>AI_TIMEOUT_SECONDS</code>를 <code>0.1</code>로 바꾸고 재시작 (SSH 필요 → 미리 캡처, 끝나면 15로 복구)</li><li>입력 검증 (화면에서 바로): 회원가입에서 아이디를 <code>a-b</code>로 넣으면 서버의 <code>USERNAME_PATTERN</code> 검사에 걸려 400과 “아이디는 영문, 숫자, _ 로 3~20자여야 합니다.”가 표시됩니다. 채팅의 빈 질문은 <code>chat.js</code>가 공백뿐이면 전송하지 않으므로 화면으로는 보일 수 없고, 보이려면 개발자 도구 Console에서 <code>fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'   '})}).then(r=&gt;r.json()).then(console.log)</code> → <code>EMPTY_MESSAGE</code></li><li>서버 로그 <code>journalctl -u chatbot --since today | grep -E "request_received|ai_call|db_save" | tail -15</code> 결과 (SSH 필요 → 미리 캡처)</li></ol></div>
+  <div class="blk"><h4>예상 질문</h4><details open><summary>AI API가 실패하거나 느리면 서비스는 어떻게 되고, 원인은 어떻게 찾나요?</summary><p>httpx 예외를 원인별 <code>AIError</code>(AI_TIMEOUT 504, AI_ERROR·AI_UNAVAILABLE·AI_BAD_RESPONSE 502)로 바꿔 <code>chat_api()</code>가 받으므로, 사용자는 안내 문구와 코드를 받고 서버는 계속 실행됩니다. 원인은 <code>ai_call_fail</code> 로그의 <code>code</code>와 <code>detail</code>로 찾습니다. 배포 중 생긴 AI_ERROR도 로그의 <code>status=503</code>(Gemini 과부하)으로 원인을 찾았습니다.</p></details><details><summary><code>timeout=15</code>는 전체 15초 제한인가요?</summary><p>아닙니다. httpx에 숫자 하나를 주면 연결·전송·응답 읽기·연결 풀 대기 각 단계의 대기 한도가 15초가 됩니다. 응답 읽기는 데이터 조각 사이의 대기 시간이라, 답이 조금씩 계속 오면 전체 시간이 15초를 넘어도 타임아웃이 나지 않을 수 있습니다.</p></details><details><summary>입력칸에 <code>maxlength</code>가 있는데 서버에서 또 검사하는 이유는?</summary><p><code>maxlength="1000"</code>은 화면 편의일 뿐 개발자 도구나 curl로 쉽게 우회됩니다. 실제 방어는 서버의 <code>MESSAGE_MAX_LENGTH</code> 검사이고, 정확히 1000자는 통과, 1001자부터 400입니다.</p></details><details><summary><code>request_received</code>가 로그인 확인보다 먼저 찍히는 이유는?</summary><p><code>chat_api()</code>에서 수신 로그(73행)가 로그인 확인(76행)보다 앞에 있기 때문입니다. 그래서 로그인하지 않은 요청도 <code>user_id=None</code>으로 기록되고, 이어서 <code>auth_required</code>가 남아 막힌 시도까지 추적할 수 있습니다.</p></details></div>
+  <div class="blk"><h4>작동 원리 애니메이션</h4><p class="ani"><a href="./animation.html#step-5">5. 입력 검사</a> · <a href="./animation.html#step-8">8. 답 받기</a> · <a href="./animation.html#step-12">12. 실패해도 멈추지 않기</a></p></div>
+</section>
+<section id="req6">
+  <h2><span class="num">6</span>배포 및 접근성<span class="ok">충족</span></h2>
+  <div class="blk"><h4>과제 원문</h4><ul class="orig"><li>배포된 서비스는 평가 시점 기준 외부 네트워크에서 접속 가능해야 한다.</li><li>배포/실행 방법과 환경 변수 설정 방법이 문서에 포함되어야 한다.</li></ul></div>
+  <div class="blk"><h4>어떻게 만들었나</h4><p>AWS EC2(Ubuntu 24.04) 인스턴스의 보안 그룹에서 8000번 포트를 외부(0.0.0.0/0)에 열었습니다. <code>deploy/chatbot.service</code>가 <code>uvicorn app.main:app --host 0.0.0.0 --port 8000</code>을 실행하고, <code>Restart=always</code>로 프로세스가 죽으면 3초 뒤 다시 실행합니다.</p><p>서비스는 systemd가 실행하므로 SSH 접속을 끊어도 계속 동작하고, <code>enable</code>로 등록해 서버가 재부팅되어도 자동으로 시작됩니다. 실행·배포 방법과 환경 변수 5개(이름, 설명, 기본값)는 README의 “실행 방법”, “환경 변수”, “배포 (AWS EC2)” 절에 있습니다.</p></div>
+  <div class="blk"><h4>근거 코드</h4><div class="code"><div class="cap">deploy/chatbot.service:10-15</div><div class="body"><div class="rows"><div class="ln"><span class="no">10</span><span>[Service]</span></div><div class="ln"><span class="no">11</span><span>User=ubuntu</span></div><div class="ln"><span class="no">12</span><span>WorkingDirectory=/home/ubuntu/codyssey_B7-1</span></div><div class="ln key"><span class="no">13</span><span>ExecStart=/home/ubuntu/codyssey_B7-1/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000</span></div><div class="ln key"><span class="no">14</span><span>Restart=always</span></div><div class="ln"><span class="no">15</span><span>RestartSec=3</span></div></div></div></div></div>
+  <div class="blk"><h4>평가 때 보여 줄 것</h4><ol class="show"><li>평가 PC 브라우저에서 <a href="http://13.125.25.189:8000">http://13.125.25.189:8000</a> 접속</li><li>README의 “환경 변수”, “배포 (AWS EC2)” 절</li></ol></div>
+  <div class="blk"><h4>예상 질문</h4><details open><summary>터미널(SSH)을 닫아도 서비스가 계속 실행되나요?</summary><p>계속 실행됩니다. 챗봇 프로세스는 SSH 세션이 아니라 systemd가 실행하기 때문입니다. EC2 인스턴스를 중지하지 않는 한 유지되고, 재부팅되어도 자동으로 다시 시작됩니다.</p></details></div>
+  <div class="blk"><h4>작동 원리 애니메이션</h4><p class="ani"><a href="./animation.html#step-14">14. 배포</a></p></div>
+</section>
+<section id="req7">
+  <h2><span class="num">7</span>협업 및 형상관리<span class="ok">충족</span></h2>
+  <div class="blk"><h4>과제 원문</h4><ul class="orig"><li>브랜치 전략이 적용되어야 한다. (예: main/develop 분리 또는 이에 준하는 운영)</li><li>기능 단위 작업 브랜치(또는 이에 준하는 작업 흐름) 흔적이 있어야 한다.</li><li>PR 기반 Merge 기록이 존재해야 한다.</li><li>팀원별 유의미한 커밋이 10회 이상 존재해야 한다.</li><li>문서에 팀 역할/개인별 작업 요약이 포함되어야 하며, Git 이력과 크게 모순되지 않아야 한다.</li></ul></div>
+  <div class="blk"><h4>어떻게 만들었나</h4><p>브랜치는 <code>main</code>(릴리스) ← <code>develop</code>(통합) ← <code>feature/*</code>, <code>docs/*</code>(작업)로 나눴습니다. 작업 브랜치에서 커밋한 뒤 PR로 develop에 머지하고, 묶음이 모이면 develop → main 릴리스 PR로 반영합니다.</p><p>12/17 기준 main에 PR 머지 커밋 25개 이상, 머지를 제외한 커밋 50개 이상(1인 진행), feature 브랜치 12개가 남아 있습니다. README “협업과 형상관리”의 PR 표와 “개인별 작업 요약”의 단계별 PR 번호·커밋 수를 PR을 머지할 때마다 함께 갱신했습니다.</p></div>
+  <div class="blk"><h4>근거 코드</h4><div class="code"><div class="cap">$ git log --merges --oneline origin/main  (앞 6줄)</div><div class="body"><div class="rows"><div class="ln"><span class="no"></span><span>0f76c5a Merge pull request #25 from codewhite7777/develop</span></div><div class="ln"><span class="no"></span><span>fafd995 Merge pull request #24 from codewhite7777/docs/pages-link</span></div><div class="ln"><span class="no"></span><span>4a94eb8 Merge pull request #23 from codewhite7777/develop</span></div><div class="ln"><span class="no"></span><span>e06b600 Merge pull request #22 from codewhite7777/docs/readme-v5</span></div><div class="ln"><span class="no"></span><span>4cc7d32 Merge pull request #21 from codewhite7777/feature/fix-long-text-wrap</span></div><div class="ln"><span class="no"></span><span>f567c57 Merge pull request #20 from codewhite7777/develop</span></div></div></div></div></div>
+  <div class="blk"><h4>평가 때 보여 줄 것</h4><ol class="show"><li>GitHub Pull requests 탭 → Closed: 머지된 PR 목록과 각 PR 본문(변경 이유, 확인 결과)</li><li>GitHub Branches 페이지의 <code>feature/*</code> 브랜치</li><li>README “개인별 작업 요약” 표의 PR 번호를 PR 목록과 대조</li></ol></div>
+  <div class="blk"><h4>예상 질문</h4><details open><summary>브랜치 전략, PR 기반 협업, 문서화로 개발 품질을 어떻게 유지했나요?</summary><p>기능 하나를 브랜치 하나에서 만들고 PR 본문에 변경 이유와 확인 결과를 남긴 뒤 develop에 머지했습니다. main은 릴리스 PR로만 바뀌므로 검증된 묶음만 배포됩니다. 배포 중 발견한 문제(모델 변경, 긴 글자 넘침)도 같은 흐름으로 고치고 README 기록을 갱신했습니다.</p></details><details><summary>1인 프로젝트인데 PR이 왜 필요했나요?</summary><p>변경을 기능 단위로 묶어 기록하기 위해서입니다. 문제가 생기면 어느 PR에서 들어왔는지 바로 찾을 수 있고, main에는 develop에서 확인을 마친 것만 들어갑니다.</p></details></div>
+  
+</section>
+<section id="env">
+  <h2><span class="num">환경</span>개발 환경<span class="ok">충족</span></h2>
+  <div class="blk"><h4>과제 원문</h4><ul class="orig"><li>Python & FastAPI로 구현한다.</li><li>SQLite 사용을 권장하며, 평가자가 확인 가능한 형태로 연결/조회가 가능해야 한다.</li></ul></div>
+  <div class="blk"><h4>어떻게 만들었나</h4><p>Python과 FastAPI(uvicorn 실행, Jinja2 템플릿, httpx로 Gemini 호출)로 구현했고, 배포 서버는 Ubuntu 24.04의 Python 3.12입니다. DB는 ORM 없이 파이썬 표준 <code>sqlite3</code>로 SQLite 파일(<code>DATABASE_PATH</code>, 기본 <code>chatbot.db</code>)에 연결하며, 서버가 시작될 때 <code>init_db()</code>가 <code>CREATE TABLE IF NOT EXISTS</code>로 표를 만듭니다.</p><p>평가자 확인 방법: SSH 없이 <code>/api/me/chats</code>로 실제 저장된 데이터를 보고, 서버에서는 <code>scripts/check_logs.sql</code>(또는 <code>check_logs.py</code>)로 전체 대화를, <code>scripts/show_tables.py</code>로 표 구조를 조회합니다.</p></div>
+  <div class="blk"><h4>근거 코드</h4><div class="code"><div class="cap">requirements.txt:1-7</div><div class="body"><div class="rows"><div class="ln key"><span class="no">1</span><span>fastapi==0.165.1</span></div><div class="ln key"><span class="no">2</span><span>uvicorn==0.55.0</span></div><div class="ln"><span class="no">3</span><span>jinja2==3.1.6</span></div><div class="ln"><span class="no">4</span><span>python-dotenv==1.2.4</span></div><div class="ln"><span class="no">5</span><span>httpx==0.29.0</span></div><div class="ln"><span class="no">6</span><span>itsdangerous==2.2.0</span></div><div class="ln"><span class="no">7</span><span>python-multipart==0.0.34</span></div></div></div></div></div>
+  <div class="blk"><h4>평가 때 보여 줄 것</h4><ol class="show"><li>평가자가 직접 가입·질문한 뒤 <code>/api/me/chats</code>를 열어 방금 질문이 저장된 것을 확인</li><li><code>check_logs</code>, <code>show_tables</code> 실행 결과 (SSH 필요 → 미리 캡처)</li></ol></div>
+  <div class="blk"><h4>예상 질문</h4><details open><summary>평가자는 DB를 어떻게 확인하나요?</summary><p>스키마는 README의 DB 구조와 <code>show_tables</code>로, 실제 데이터는 그 자리에서 <code>/api/me/chats</code>로 보여 줍니다. 전체 사용자의 기록은 서버에서 <code>check_logs</code>를 실행한 결과를 캡처로 보여 줍니다.</p></details></div>
+  <div class="blk"><h4>작동 원리 애니메이션</h4><p class="ani"><a href="./animation.html#step-13">13. 기록 확인하기</a></p></div>
+</section>
+<section id="rule1">
+  <h2><span class="num">제약</span>민감정보 및 설정 관리<span class="ok">충족</span></h2>
+  <div class="blk"><h4>과제 원문</h4><ul class="orig"><li>API 키, DB 비밀번호 등 민감정보를 코드/문서에 직접 작성하지 않는다.</li><li>모든 민감정보는 환경 변수(.env 등)로 관리한다.</li><li>.env 파일은 저장소에 업로드되지 않도록 .gitignore를 적용한다.</li><li>README에 환경 변수 키 목록(이름 수준)과 설정 방법을 포함한다.</li></ul></div>
+  <div class="blk"><h4>어떻게 만들었나</h4><p><code>config.py</code>가 <code>load_dotenv()</code>로 서버의 <code>.env</code>를 환경 변수로 올리고 <code>os.getenv()</code>로 이름만 써서 값을 읽습니다. 코드와 문서에는 키 값이 없습니다. <code>SECRET_KEY</code>가 비어 있으면 <code>main.py</code>가 시작을 거부합니다.</p><p><code>.gitignore</code> 2행에 <code>.env</code>가 있어 저장소에 올라가지 않고, 대신 값이 비어 있는 <code>.env.example</code>을 올렸습니다. README “환경 변수” 표에 이름 5개와 <code>SECRET_KEY</code> 생성 명령을 적었습니다.</p></div>
+  <div class="blk"><h4>근거 코드</h4><div class="code"><div class="cap">app/config.py:9-15</div><div class="body"><div class="rows"><div class="ln"><span class="no">9</span><span>load_dotenv()</span></div><div class="ln"><span class="no">10</span><span> </span></div><div class="ln key"><span class="no">11</span><span>GEMINI_API_KEY = os.getenv(&quot;GEMINI_API_KEY&quot;, &quot;&quot;)</span></div><div class="ln"><span class="no">12</span><span>GEMINI_MODEL = os.getenv(&quot;GEMINI_MODEL&quot;, &quot;gemini-3.5-flash-lite&quot;)</span></div><div class="ln key"><span class="no">13</span><span>SECRET_KEY = os.getenv(&quot;SECRET_KEY&quot;, &quot;&quot;)</span></div><div class="ln"><span class="no">14</span><span>AI_TIMEOUT_SECONDS = float(os.getenv(&quot;AI_TIMEOUT_SECONDS&quot;, &quot;15&quot;))</span></div><div class="ln"><span class="no">15</span><span>DATABASE_PATH = os.getenv(&quot;DATABASE_PATH&quot;, &quot;chatbot.db&quot;)</span></div></div></div></div></div>
+  <div class="blk"><h4>평가 때 보여 줄 것</h4><ol class="show"><li>GitHub 파일 목록에 <code>.env</code>가 없고 <code>.env.example</code>만 있음, <code>.env.example</code>을 열면 <code>GEMINI_API_KEY=</code> 값이 비어 있음</li></ol></div>
+  <div class="blk"><h4>예상 질문</h4><details open><summary>API 키가 브라우저에 노출되지 않는다는 것을 어떻게 보여 주나요?</summary><p>키는 서버의 <code>.env</code>에만 있고 <code>ask_gemini()</code>가 서버에서 요청 헤더에 넣습니다. 개발자 도구 Network 탭의 <code>/api/chat</code> 요청과 응답 어디에도 키가 없음을 보여 주면 됩니다.</p></details></div>
+  <div class="blk"><h4>작동 원리 애니메이션</h4><p class="ani"><a href="./animation.html#step-7">7. Gemini에 묻기</a></p></div>
+</section>
+<section id="rule2">
+  <h2><span class="num">제약</span>운영 안정성<span class="ok">충족</span></h2>
+  <div class="blk"><h4>과제 원문</h4><ul class="orig"><li>AI API 호출은 타임아웃을 설정해야 하며(값은 팀이 선택), 실패 시 사용자에게 오류 안내를 반환해야 한다.</li><li>요청 수신, AI 호출/응답, DB 저장 성공·실패가 로그로 남아야 한다.</li></ul></div>
+  <div class="blk"><h4>어떻게 만들었나</h4><p>타임아웃은 <code>AI_TIMEOUT_SECONDS</code>(기본 15초, <code>.env</code>로 변경)이고 <code>httpx.AsyncClient(timeout=...)</code>에 넣습니다. 실패 안내와 로그는 <a href="#req5">5. 운영 및 유지보수</a>에 정리했습니다.</p></div>
+  
+  
+  
+  <div class="blk"><h4>작동 원리 애니메이션</h4><p class="ani"><a href="./animation.html#step-12">12. 실패해도 멈추지 않기</a></p></div>
+</section>
+<section id="rule3">
+  <h2><span class="num">제약</span>협업 규칙<span class="ok">충족</span></h2>
+  <div class="blk"><h4>과제 원문</h4><ul class="orig"><li>PR 기반으로 머지하고, 브랜치/PR 기록이 저장소에 남아야 한다.</li><li>팀원별 유의미한 커밋 최소 10회 이상 기록되어야 한다.</li><li>기술 문서에 팀 구성원 역할 및 개인별 작업 요약을 반드시 포함해야 한다.</li></ul></div>
+  <div class="blk"><h4>어떻게 만들었나</h4><p><a href="#req7">7. 협업 및 형상관리</a>에 정리했습니다. 12/17 기준 PR 머지 커밋 25개 이상, 머지 제외 커밋 50개 이상이고, README “팀 구성원 역할 및 개인별 작업 요약” 절에 역할과 단계별 작업을 적었습니다.</p></div>
+  
+  
+  
+  
+</section>
+  <p class="top"><a href="#">↑ 맨 위로</a></p>
+</div>
+</body>
+</html>
