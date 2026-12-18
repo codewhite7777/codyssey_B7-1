@@ -994,7 +994,9 @@ function fit() {
   el.style.zoom = Math.max(0.6, Math.floor(avail / h * 1000) / 1000);
 }
 window.addEventListener("resize", fit);
-document.addEventListener("load", (e) => { if (e.target.tagName === "IMG") fit(); }, true);
+// 그림이 처음 받아질 때만 다시 맞춘다. fit()이 장면을 다시 그리면 그림도 새로 만들어져 load가 또 오므로, 같은 그림에 반복해서 맞추면 끝없이 다시 그려져 그림이 보이지 않는다.
+const fitted = new Set();
+document.addEventListener("load", (e) => { if (e.target.tagName === "IMG" && !fitted.has(e.target.src)) { fitted.add(e.target.src); fit(); } }, true);
 const fromHash = () => { const m = /^#step-(\d+)$/.exec(location.hash); return m ? +m[1] - 1 : 0; };
 $("prev").onclick = prev;
 $("next").onclick = next;
