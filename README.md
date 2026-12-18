@@ -543,6 +543,8 @@ sudo systemctl status chatbot      # active (running) 확인
 | #35 | `develop` → `main` | 릴리스 v11 |
 | #36 | `docs/polish` | 애니메이션 다듬기: 핵심 시나리오 정렬, 시스템 구조에 보안 그룹·uvicorn 연결, 라우팅 주소 목록 표 |
 | #37 | `develop` → `main` | 릴리스 v12 |
+| #38 | `docs/polish-2` | 애니메이션 보강: 처리 단계별 코드 위치, ChatRequest 검사, 세션 쿠키·서명, salt와 비밀번호 확인 과정, 평가 항목별 답변 |
+| #39 | `develop` → `main` | 릴리스 v13 |
 
 ## 팀 구성원 역할 및 개인별 작업 요약
 
@@ -577,5 +579,6 @@ sudo systemctl status chatbot      # active (running) 확인
 | 18 | 애니메이션 장면이 화면 높이를 넘으면 스크롤 대신 한 화면에 맞게 줄이기 | #32 | 2 |
 | 19 | 애니메이션 9번 장면에 FastAPI가 대신 해 주는 일(주소 연결, 입력 검사, 준비물, 응답 변환) 설명 추가 | #34 | 1 |
 | 20 | 애니메이션 다듬기 (시스템 구조에 브라우저 → 보안 그룹 → uvicorn → main.py 연결, 라우팅을 주소 목록 표로 설명) | #36 | 1 |
+| 21 | 애니메이션 보강 (처리 단계별 코드 위치, ChatRequest 입력 검사, request.session과 쿠키 서명, salt·비밀번호 확인 과정, SECRET_KEY 만드는 법, 평가 항목별 답변) | #38 | 1 |
 
 각 단계의 상세 변경 내용과 확인 결과는 해당 PR 본문에 기록했습니다.
